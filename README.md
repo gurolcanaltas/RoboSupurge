@@ -180,6 +180,10 @@ Sunucuyu telefondan da açmak isterseniz `--host 0.0.0.0` kullanın. **Kimlik do
 - Haritalar evinizin planını içerir; paylaşmadan önce düşünün.
 - Web arayüzünün şifresi yoktur. Ayarları yalnızca bu bilgisayardan değiştirebilirsiniz.
 
+## Lisans
+
+[MIT](LICENSE). Yazılım olduğu gibi sunulur, hiçbir garanti verilmez. Lisans yalnızca bu deponun kodunu kapsar; Arçelik, HomeDirect, Tuya ve Free Dynamics adları ve markaları sahiplerine aittir.
+
 ## Üçüncü taraf yazılım
 
 3B oda [three.js](https://threejs.org) (MIT) ile çizilir; yerel kopyası `robo/server/static/menubar/vendor/` altındadır.
