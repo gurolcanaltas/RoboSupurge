@@ -1,0 +1,309 @@
+/* Ayarlar penceresi — Liquid Glass yerleşimi (glass.css üzerine).
+   Apple Ayarlar kalıbı: cam yan çubuk + cam gruplar, tek vurgu sistem mavisi. */
+
+body.settings { height: 100vh; overflow: hidden; }
+
+body.settings .shell {
+  display: flex;
+  height: 100vh;
+  padding: 12px;
+  gap: 12px;
+}
+
+/* ---- yan çubuk ---- */
+body.settings .side {
+  width: 236px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 10px;
+  border-radius: 22px;
+  overflow-y: auto;
+}
+body.settings .side::-webkit-scrollbar { width: 0; }
+body.settings .side h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 6px 10px 16px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  color: var(--label);
+}
+body.settings .side h1 svg.i { width: 18px; height: 18px; color: var(--tint-hi); }
+body.settings .side button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--label2);
+  font-weight: 560;
+  font-size: 13px;
+  text-align: left;
+  transition: background .15s var(--ease), color .15s var(--ease), transform .1s var(--ease);
+}
+body.settings .side button:hover { background: rgba(255,255,255,.07); color: var(--label); }
+body.settings .side button:active { transform: scale(.985); }
+body.settings .side button.on {
+  background: rgba(10,132,255,.20);
+  color: #fff;
+  box-shadow: inset 0 0 0 .5px rgba(10,132,255,.42);
+}
+body.settings .side button.on::before { display: none; }
+body.settings .side button svg.i { width: 15px; height: 15px; opacity: .9; }
+body.settings .side .sp { flex: 1; }
+
+/* ---- içerik ---- */
+body.settings .main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 26px 48px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+body.settings .main::-webkit-scrollbar { width: 10px; }
+body.settings .main::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+body.settings .main::-webkit-scrollbar-track { background: transparent; }
+
+body.settings .sec { display: none; max-width: 760px; margin: 0 auto; }
+body.settings .sec.on { display: block; animation: secIn .22s var(--ease); }
+@keyframes secIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+body.settings .main h2 {
+  margin: 2px 0 4px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.022em;
+}
+body.settings .main .lead {
+  margin: 0 0 20px;
+  color: var(--label2);
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+body.settings .main h3 {
+  margin: 22px 0 9px;
+  color: var(--label2);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+/* ---- gruplar ---- */
+body.settings .grp {
+  border-radius: 18px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+body.settings .grp .row,
+body.settings .grp.qlist .row {
+  padding: 13px 16px;
+  border-bottom: 0;
+  box-shadow: inset 0 -.5px 0 var(--sep);
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+body.settings .grp .row:last-child { box-shadow: none; }
+body.settings .grp .row > label { width: 150px; color: var(--label); font-size: 13px; }
+body.settings .grp .row > .btn { flex: 0 0 auto; }
+body.settings .grp .row.acts-row > label { flex: 0 0 100%; }
+body.settings .grp .row.acts-row { gap: 8px; }
+body.settings .grp .row.acts-row > .btn { flex: 1 1 auto; }
+body.settings .grp small { display: block; color: var(--label2); font-size: 11.5px; line-height: 1.45; margin-top: 2px; }
+body.settings .grow { flex: 1; min-width: 0; }
+body.settings .grp .val { width: 150px; text-align: right; color: var(--label2); font-variant-numeric: tabular-nums; }
+
+body.settings #qreset { margin-top: 2px; }
+
+/* hızlı panel listesi */
+body.settings .qlist .row { cursor: grab; }
+body.settings .qlist .row.drag { opacity: .4; }
+body.settings .qlist .row.over { box-shadow: inset 0 2px 0 var(--tint); }
+body.settings .qlist .handle { color: var(--label3); font-size: 14px; letter-spacing: -2px; padding-right: 2px; }
+body.settings .qlist .row b { font-weight: 600; font-size: 13px; }
+body.settings .qlist .row small { margin-top: 1px; }
+body.settings .arrows { display: inline-flex; gap: 4px; }
+body.settings .arrows button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  background: rgba(255,255,255,.08);
+  color: var(--label2);
+  font-size: 12px;
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+body.settings .arrows button:hover { background: rgba(255,255,255,.15); color: var(--label); }
+
+/* manuel kontrol */
+body.settings .pad {
+  display: grid;
+  grid-template-columns: repeat(3, 62px);
+  grid-template-rows: repeat(3, 62px);
+  gap: 8px;
+  width: max-content;
+  margin: 18px auto;
+}
+body.settings .pad button {
+  border-radius: 16px;
+  background: rgba(255,255,255,.09);
+  border: 0;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.18);
+  color: var(--label);
+  font-size: 20px;
+  font-weight: 600;
+  transition: background .15s var(--ease), transform .1s var(--ease), color .15s var(--ease);
+}
+body.settings .pad button:hover { background: rgba(255,255,255,.16); }
+body.settings .pad button:active { transform: scale(.95); background: rgba(10,132,255,.30); }
+body.settings .pad .stp { background: rgba(255,69,58,.20); color: #ffb4ae; font-size: 12px; font-weight: 700; }
+body.settings .pad .stp:hover { background: rgba(255,69,58,.28); }
+
+/* sarf malzemesi çubuğu */
+body.settings .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.10); overflow: hidden; flex: 1; }
+body.settings .bar b { display: block; height: 100%; background: var(--green); border-radius: inherit; }
+
+/* ---- harita ---- */
+body.settings .mapresult { margin-top: 12px; }
+body.settings .mapresult .file {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255,255,255,.06);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.10);
+  color: var(--label2);
+}
+body.settings .mapresult .file b { color: var(--label); }
+body.settings .mapviewer { margin-top: 16px; }
+body.settings .mapviewer__toolbar { color: var(--label2); }
+body.settings .mapviewer__toolbar select { background: rgba(0,0,0,.28); border: 0; border-radius: 9px; padding: 5px 9px; }
+body.settings .mapviewer__check { color: var(--label2); }
+body.settings #mapCanvas {
+  border: 0;
+  border-radius: 14px;
+  background: #0c1016;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.12);
+}
+body.settings .mapviewer__meta { color: var(--label2); }
+
+body.settings .history { margin: 6px 0 0; }
+body.settings .history li {
+  padding: 10px 0;
+  border-top: 0;
+  box-shadow: inset 0 .5px 0 var(--sep);
+  font-size: 12.5px;
+}
+body.settings .history li:first-child { box-shadow: none; }
+body.settings .history__load {
+  border: 0;
+  border-radius: 99px;
+  padding: 5px 12px;
+  background: rgba(255,255,255,.10);
+  color: var(--label);
+  font-weight: 600;
+  transition: background .15s var(--ease);
+}
+body.settings .history__load:hover { background: rgba(255,255,255,.16); }
+
+/* ---- cihaz: anahtar-değer ve DP ---- */
+body.settings .kv {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  font-size: 12.5px;
+}
+body.settings .kv span:nth-child(odd) { color: var(--label2); }
+body.settings .kv span:nth-child(even) { color: var(--label); word-break: break-word; }
+
+body.settings .dpr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 0;
+  box-shadow: inset 0 -.5px 0 var(--sep);
+}
+body.settings .dpr:last-child { box-shadow: none; }
+body.settings .dpr .code { font-size: 12px; color: var(--label); }
+body.settings .dpr .meta { color: var(--label2); font-size: 11px; margin-top: 2px; }
+body.settings .dpr .ctl { display: flex; gap: 6px; align-items: center; max-width: 320px; flex-wrap: wrap; justify-content: flex-end; font-size: 12px; color: var(--label2); }
+body.settings .dpr .ctl input[type=text],
+body.settings .dpr .ctl input[type=number],
+body.settings .dpr .ctl select {
+  width: 150px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(0,0,0,.28);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14);
+}
+body.settings .dpr .ctl .btn { height: 28px; padding: 0 12px; border-radius: 99px; }
+
+body.settings .main a { color: var(--tint-hi); }
+
+/* ---- onay penceresi ---- */
+body.settings .modal {
+  background: rgba(0,0,0,.48);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+body.settings .modal .box {
+  max-width: 440px;
+  padding: 22px;
+  border-radius: 22px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+body.settings .modal h3 { margin: 0 0 8px; font-size: 17px; font-weight: 650; }
+body.settings .modal p { color: var(--label2); margin: 0 0 18px; line-height: 1.5; }
+body.settings .modal .acts { display: flex; gap: 8px; justify-content: flex-end; }
+body.settings .modal input.btn {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  text-align: left;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* küçük ekran: yan çubuk üstte şerit olur */
+@media (max-width: 720px) {
+  body.settings .shell { flex-direction: column; padding: 8px; gap: 8px; }
+  body.settings .side {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    border-radius: 18px;
+    overflow-x: auto;
+  }
+  body.settings .side h1 { margin: 0 8px 0 4px; white-space: nowrap; }
+  body.settings .side button { white-space: nowrap; }
+  body.settings .main { padding: 10px 12px 40px; }
+  body.settings .grp .row > label { width: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.settings .sec.on { animation: none; }
+}
+
+/* ---- Tuya hesabı ---- */
+body.settings .field { background: rgba(0,0,0,.28); border: 0; border-radius: 9px; padding: 7px 10px; color: var(--label); font: inherit; font-size: 13px; min-width: 0; }
+body.settings input.field { -webkit-user-select: text; user-select: text; }
+body.settings .field:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+body.settings .steps { margin: 0; padding-left: 18px; color: var(--label2); font-size: 12.5px; line-height: 1.7; }
+body.settings .steps code { -webkit-user-select: text; user-select: text; }

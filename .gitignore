@@ -1,0 +1,31 @@
+# Gizli anahtarlar (localKey ve Tuya bulut kimlikleri) buradadır
+config.json
+config.*.json
+!config.example.json
+
+# İndirilen harita dosyaları
+data/
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Kişisel veriler: paylaşılan depoya girmesin
+ANAHTARLAR.md
+robo/server/static/menubar/room-map.json
+robo/server/static/menubar/rooms/
+viewer3d/floors.js
+viewer3d/zones.json
+macapp/build/
+
+# Paylaşılan depoya girmeyen kişisel notlar ve oda görselleri
+docs/DURUM.md
+docs/oda-3b-*.jpg
+
+# macOS / editör / yerel araç dosyaları
+.DS_Store
+.claude/
+.idea/
+.vscode/
+*.log

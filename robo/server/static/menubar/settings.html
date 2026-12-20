@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboBar Ayarları</title>
+<link rel="stylesheet" href="menubar.css">
+<link rel="stylesheet" href="../glass.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body class="settings glass">
+<div class="shell">
+  <nav class="side" id="side">
+    <h1 data-ic="robot">RoboBar</h1>
+    <button data-s="account" data-ic="chip">Tuya hesabı</button>
+    <button data-s="quick" data-ic="zap" class="on">Hızlı panel</button>
+    <button data-s="clean" data-ic="sparkle">Temizlik</button>
+    <button data-s="manual" data-ic="move">Manuel kontrol</button>
+    <button data-s="sound" data-ic="bell">Ses &amp; Rahatsız etme</button>
+    <button data-s="maint" data-ic="wrench">Bakım</button>
+    <button data-s="map" data-ic="map">Harita</button>
+    <button data-s="device" data-ic="chip">Cihaz</button>
+    <button data-s="app" data-ic="sliders">Uygulama</button>
+  </nav>
+  <main class="main">
+    <section class="sec" id="s-account">
+      <h2>Tuya hesabı</h2>
+      <p class="lead">Robotunuzu kendi Tuya anahtarlarınızla bağlayın. Anahtarlar yalnızca bu bilgisayardaki <code>config.json</code> dosyasında saklanır ve Tuya dışında hiçbir yere gönderilmez.</p>
+      <form class="grp" id="acctForm" autocomplete="off">
+        <div class="row"><label for="acId">Access ID</label><input class="field grow" id="acId" required spellcheck="false" autocapitalize="off"></div>
+        <div class="row"><label for="acSecret">Access Secret</label><input class="field grow" id="acSecret" type="password" spellcheck="false" autocomplete="new-password"></div>
+        <div class="row"><label for="acRegion">Bölge</label><span class="grow"><small>Projenin veri merkezi. Türkiye: Central Europe (eu)</small></span><select class="field" id="acRegion"></select></div>
+        <div class="row"><label for="acDevice">Device ID</label><input class="field grow" id="acDevice" required spellcheck="false" autocapitalize="off"></div>
+        <div class="row"><label for="acIp">Robot IP</label><input class="field grow" id="acIp" placeholder="boş bırakılırsa ağda aranır" spellcheck="false"></div>
+        <div class="row"><label></label><span class="grow"><small id="acStatus" role="status" aria-live="polite"></small></span><button class="btn red" id="acSave" type="submit">Kaydet ve bağlan</button></div>
+      </form>
+      <h3>Anahtarlar nereden alınır?</h3>
+      <div class="grp pad12"><ol class="steps">
+        <li><code>iot.tuya.com</code> adresinde ücretsiz hesap açın, <b>Cloud → Development → Create Cloud Project</b>.</li>
+        <li>Projenin <b>Overview</b> sekmesinden Access ID ve Access Secret değerlerini kopyalayın.</li>
+        <li><b>Devices → Link Tuya App Account</b> ile Smart Life uygulamanızdaki QR’ı okutun.</li>
+        <li>Devices listesindeki robotunuzun <b>Device ID</b> değerini buraya yazın.</li>
+      </ol></div>
+    </section>
+
+    <section class="sec on" id="s-quick">
+      <h2>Hızlı panel</h2>
+      <p class="lead">Menü çubuğu penceresinde görünecek komutları seçin; sürükleyerek veya oklarla sıralayın.</p>
+      <div class="grp qlist" id="qlist"></div>
+      <div class="grp"><div class="row"><label>3B oda</label><span class="grow">Boştayken otomatik döndür</span><input type="checkbox" id="autoRotate"></div>
+        <div class="row"><label for="lighting">Oda ışığı</label><span class="grow"><small>Akşam üstü: alçak güneş ve uzun gölgelerle derinlikli görünüm. Otomatik: bilgisayarın saatine göre değişir.</small></span>
+          <select id="lighting"><option value="evening">Akşam üstü</option><option value="auto">Otomatik (saate göre)</option><option value="day">Gündüz</option><option value="night">Gece</option></select></div></div>
+      <button class="btn" id="qreset">Varsayılana dön</button>
+    </section>
+
+    <section class="sec" id="s-clean">
+      <h2>Temizlik</h2><p class="lead">Mod, emiş gücü ve su seviyesi. “Durdur” temizliği duraklatır; tam iptal etmez.</p>
+      <div class="grp">
+        <div class="row"><label>Mod</label><div class="seg" data-seg="mode" id="segMode"></div></div>
+        <div class="row"><label>Emiş gücü</label><div class="seg" data-seg="suction" id="segSuction"></div></div>
+        <div class="row"><label>Su seviyesi</label><div class="seg" data-seg="water" id="segWater"></div></div>
+      </div>
+      <div class="grp">
+        <div class="row acts-row"><label>Temizlik</label><button class="btn red" data-cmd="start" data-ic="play">Başlat</button><button class="btn" data-cmd="pause" data-ic="pause">Duraklat</button><button class="btn" data-cmd="resume" data-ic="play">Devam</button><button class="btn danger" data-cmd="stop" data-ic="stop" title="Temizliği duraklatır; tam iptal etmez">Durdur</button></div>
+      </div>
+    </section>
+
+    <section class="sec" id="s-manual">
+      <h2>Manuel kontrol</h2><p class="lead">Robotu yön tuşlarıyla elle sürün. Dikkat: komutlar gerçek robota gider.</p>
+      <div class="pad">
+        <span></span><button data-dir="forward">▲</button><span></span>
+        <button data-dir="turn_left">◀</button><button class="stp" data-dir="stop">DUR</button><button data-dir="turn_right">▶</button>
+        <span></span><button data-dir="backward">▼</button><span></span>
+      </div>
+    </section>
+
+    <section class="sec" id="s-sound">
+      <h2>Ses &amp; Rahatsız etme</h2><p class="lead">Robotun ses düzeyi ve sessiz saatler.</p>
+      <div class="grp">
+        <div class="row"><label>Ses seviyesi</label><input type="range" id="vol" min="0" max="100" step="5"><span class="val" id="volv">—</span></div>
+        <div class="row"><label>Rahatsız etme</label><span class="grow"><small>Sessiz saatler anahtarı (switch_disturb)</small></span><div class="switch" id="dnd"></div></div>
+        <div class="row"><label>Robotu bul</label><span class="grow"><small>Robot ses çıkarır</small></span><button class="btn" data-cmd="locate" data-ic="bell">Bul</button></div>
+      </div>
+    </section>
+
+    <section class="sec" id="s-maint">
+      <h2>Bakım</h2><p class="lead">Sarf malzemesi ömrü (kalan yüzde).</p>
+      <div class="grp" id="consum"></div>
+    </section>
+
+    <section class="sec" id="s-map">
+      <h2>Harita</h2><p class="lead">Harita düzenleyici, buluttaki harita dosyaları ve geçmiş kayıtlar.</p>
+      <div class="grp">
+        <div class="row"><label>Düzenleyici</label><span class="grow"><small>Tasarlanmış 3B oda: bölge seçimi, yasak alanlar, engeller (ayrı pencere)</small></span><button class="btn red" id="openMap" data-ic="map">Harita düzenleyiciyi aç</button></div>
+        <div class="row"><label>Harita iste</label><button class="btn" data-req="get_map">Harita</button><button class="btn" data-req="get_path">Rota</button><button class="btn" data-req="get_both">İkisi</button></div>
+        <div class="row"><label>Haritayı sıfırla</label><span class="grow"><small>Robottaki kayıtlı haritayı SİLER. Geri alınamaz.</small></span><button class="btn danger" id="resetMap">Haritayı sıfırla…</button></div>
+      </div>
+      <h3>Anlık harita (bulut)</h3>
+      <div class="grp pad12"><p class="lead sm">Cihazın yüklediği anlık harita ve rota dosyaları Tuya bulutundan alınır; <code>data/maps</code> klasörüne kaydedilir.</p>
+        <button class="btn red" id="mapBtn">Anlık haritayı getir</button><div id="mapResult" class="mapresult"></div></div>
+      <h3>Geçmiş kayıtlar</h3>
+      <div class="grp pad12"><button class="btn" id="historyBtn">Kayıtları getir</button><ul class="history" id="historyList"></ul>
+        <div class="mapviewer" id="mapViewer" hidden>
+          <div class="mapviewer__toolbar">
+            <label>Stil <select id="mapTheme"><option value="classic">Standart</option><option value="lidar">LIDAR</option></select></label>
+            <label class="mapviewer__check"><input type="checkbox" id="mapPathToggle" checked> Rota</label>
+          </div>
+          <canvas id="mapCanvas" role="img" aria-label="Süpürge haritası"></canvas>
+          <div id="mapMeta" class="mapviewer__meta"></div>
+        </div></div>
+    </section>
+
+    <section class="sec" id="s-device">
+      <h2>Cihaz</h2><p class="lead">Canlı durum ve veri noktaları (DP). Yazılabilir olanlar buradan değiştirilebilir; geri alınamaz komutlar onay ister.</p>
+      <div class="grp kv" id="devinfo"></div>
+      <div class="grp dplist" id="dpList"></div>
+      <button class="btn" id="openPanel" data-ic="external">Tam paneli aç</button>
+    </section>
+
+    <section class="sec" id="s-app">
+      <h2>Uygulama</h2><p class="lead">RoboBar, robot sunucusunu <code>http://127.0.0.1:8787</code> adresinde kullanır.</p>
+      <div class="grp">
+        <div class="kv"><span>Sunucu</span><span id="srv"></span><span>Günlük</span><span>~/Library/Logs/RoboBar.log</span><span>Tercihler</span><span>localStorage: robobar.prefs</span></div>
+        <div class="row"><label>Sunucu</label><span class="grow"><small>Sağ tık menüsünden “Sunucuyu yeniden başlat” kullanılabilir.</small></span></div>
+        <div class="row"><label>Pencere</label><span class="grow"></span><button class="btn" id="closeWin">Pencereyi kapat</button><button class="btn danger" id="quitApp">RoboBar’dan çık</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../mapzoom.js"></script>
+<script type="module" src="settings.js"></script>
+</body>
+</html>

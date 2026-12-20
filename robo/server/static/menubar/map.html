@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboBar Harita</title>
+<link rel="stylesheet" href="menubar.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body class="editor">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M4 4h16"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  </defs>
+</svg>
+
+<main id="stage" aria-label="3B oda haritası"><div id="load" class="load">3B oda yükleniyor…</div></main>
+
+<section class="glass hud" aria-labelledby="title">
+  <div class="hud-top">
+    <h1 id="title">Harita</h1>
+    <span class="status" id="robotStatus" data-tone="dim"><i></i><span>Robot durumu…</span></span>
+  </div>
+  <p class="sub" id="sub">Robotun güncel LIDAR haritası üzerinde tasarlanmış oda</p>
+  <dl class="nums" id="nums"></dl>
+  <p class="foot"><span id="liveTxt">Yeni harita takibi…</span> <button id="liveChk" class="link">Şimdi kontrol et</button></p>
+</section>
+
+<aside class="glass inspector" aria-label="Düzenleyici">
+  <div class="seg modes" role="tablist" aria-label="Düzenleme modu">
+    <button role="tab" id="m-gez" data-mode="gez" aria-selected="true"><svg><use href="#i-move"/></svg><span>Gez</span></button>
+    <button role="tab" id="m-blok" data-mode="blok" aria-selected="false"><svg><use href="#i-grid"/></svg><span>Bölge</span></button>
+    <button role="tab" id="m-yasak" data-mode="yasak" aria-selected="false"><svg><use href="#i-ban"/></svg><span>Yasak</span></button>
+    <button role="tab" id="m-engel" data-mode="engel" aria-selected="false"><svg><use href="#i-box"/></svg><span>Engel</span></button>
+  </div>
+  <p class="hint" id="hint"></p>
+
+  <!-- Gez -->
+  <section class="pane" data-pane="gez">
+    <div class="summary" id="sumGez"></div>
+  </section>
+
+  <!-- Bölge temizliği -->
+  <section class="pane" data-pane="blok" hidden>
+    <div class="field">
+      <span class="lbl" id="bsizeL">Kare boyu</span>
+      <div class="seg small" role="radiogroup" aria-labelledby="bsizeL" id="bsize">
+        <button role="radio" data-v="0.25">25 cm</button><button role="radio" data-v="0.5">50 cm</button><button role="radio" data-v="1">1 m</button>
+      </div>
+    </div>
+    <div class="row"><select id="roomSel" aria-label="Oda"></select><button class="btn" id="roomAdd">Odayı ekle</button></div>
+    <div class="metric" id="sumBlk" aria-live="polite"></div>
+    <div class="field two">
+      <label><span class="lbl">Emiş</span><select id="suction"><option value="gentle">Sessiz</option><option value="normal" selected>Normal</option><option value="strong">Güçlü</option></select></label>
+      <label><span class="lbl">Geçiş</span><select id="passes"><option>1</option><option>2</option><option>3</option></select></label>
+    </div>
+    <button class="btn primary wide" id="r-clean"><svg><use href="#i-play"/></svg><span>Bölgeyi temizlet</span></button>
+    <div class="confirm" id="cleanConfirm" hidden role="alertdialog" aria-labelledby="cfT">
+      <p id="cfT"><b>Robot hareket edecek.</b> <span id="cfD"></span></p>
+      <div class="row"><button class="btn" id="cfNo">Vazgeç</button><button class="btn primary" id="cfYes">Başlat</button></div>
+    </div>
+  </section>
+
+  <!-- Yasak alan -->
+  <section class="pane" data-pane="yasak" hidden>
+    <ul class="zlist" id="zlist" aria-label="Yasak alanlar"></ul>
+    <p class="empty" id="zEmpty">Henüz yasak alan yok. Zeminde basılı tutup sürükleyerek çizin.</p>
+    <div class="row">
+      <button class="btn" id="r-read"><svg><use href="#i-down"/></svg><span>Robottan oku</span></button>
+      <button class="btn primary" id="r-ban"><svg><use href="#i-up"/></svg><span>Robota gönder</span></button>
+    </div>
+  </section>
+
+  <!-- Engel -->
+  <section class="pane" data-pane="engel" hidden>
+    <p class="metric" id="obInfo">Bir engele tıklayın.</p>
+    <label class="fld"><span class="lbl">Ad</span><input id="obName" type="text" maxlength="24" autocomplete="off" disabled></label>
+    <label class="fld"><span class="lbl">Yükseklik</span><input id="obH" type="range" min="0.05" max="2" step="0.05" value="0.45" disabled><output id="obHv">–</output></label>
+    <button class="btn" id="obReset" disabled>Varsayılan yükseklik</button>
+  </section>
+
+  <footer class="actions">
+    <button class="icon" id="undo" aria-label="Geri al" title="Geri al (⌘Z)"><svg><use href="#i-undo"/></svg></button>
+    <button class="icon" id="clear" aria-label="Kare seçimini temizle" title="Kare seçimini temizle"><svg><use href="#i-x"/></svg></button>
+    <button class="icon" id="copy" aria-label="Komutu kopyala" title="Komut JSON'unu kopyala"><svg><use href="#i-copy"/></svg></button>
+    <span class="grow"></span>
+    <button class="btn" id="save"><svg><use href="#i-check"/></svg><span>Kaydet</span></button>
+  </footer>
+  <p class="msg" id="msg" role="status" aria-live="polite">Seçimler bu uygulamada saklanır; Kaydet, viewer3d/zones.json dosyasına yazar.</p>
+  <textarea id="out" readonly hidden aria-label="Komut JSON"></textarea>
+</aside>
+
+<nav class="glass toolbar" aria-label="Görünüm">
+  <div class="seg small" role="radiogroup" aria-label="Kamera">
+    <button role="radio" id="v-iso" aria-checked="true">Eğik</button>
+    <button role="radio" id="v-top" aria-checked="false">Üstten</button>
+  </div>
+  <label class="tog"><input type="checkbox" id="t-path" checked><span>Rota</span></label>
+  <label class="tog"><input type="checkbox" id="t-lbl" checked><span>Oda adları</span></label>
+  <span class="sep" aria-hidden="true"></span>
+  <a class="tlink" href="lidar.html" title="Ham LIDAR haritası, Üst kat / Alt kat kayıtları"><svg><use href="#i-layers"/></svg><span>LIDAR ve eski katlar</span></a>
+</nav>
+
+<script type="importmap">{"imports":{"three":"/menubar/vendor/build/three.module.js","three/addons/":"/menubar/vendor/examples/jsm/"}}</script>
+<script type="module" src="editor.js"></script>
+</body>
+</html>

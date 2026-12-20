@@ -1,0 +1,301 @@
+/* RoboBar — Liquid Glass ortak dili (Ayarlar + Tam panel).
+   Menü çubuğu paneliyle (popover.css) aynı malzeme ve tek vurgu: sistem mavisi.
+   Akşam üstü ışığı: soğuk gölge, sıcak kenar ışığı. Ayrıntı: docs/TASARIM_PLANI.md */
+
+body.glass {
+  --label: rgba(255,255,255,.93);
+  --label2: rgba(235,235,245,.62);
+  --label3: rgba(235,235,245,.34);
+  --sep: rgba(255,255,255,.10);
+  --fill: rgba(118,118,128,.22);
+  --fill-hi: rgba(118,118,128,.34);
+  --thumb: rgba(255,255,255,.20);
+  --tint: #0a84ff;
+  --tint-hi: #3c9dff;
+  --green: #30d158;
+  --red: #ff453a;
+  --yellow: #ffd60a;
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --glass-bg: linear-gradient(180deg, rgba(255,255,255,.105), rgba(255,255,255,.045));
+  --glass-shadow: inset 0 .5px 0 rgba(255,255,255,.32), 0 10px 30px rgba(0,0,0,.28);
+  color-scheme: dark;
+  color: var(--label);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  letter-spacing: -.005em;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(90% 58% at 10% -12%, rgba(255,170,110,.11), transparent 62%),
+    radial-gradient(78% 58% at 94% 0%, rgba(60,140,255,.14), transparent 64%),
+    radial-gradient(120% 80% at 50% 118%, rgba(86,96,190,.16), transparent 72%),
+    linear-gradient(180deg, #1a191f, #101014 72%);
+  background-attachment: fixed;
+  background-color: #101014;
+}
+
+/* ---- cam yüzey ---- */
+body.glass .glass,
+body.glass .card,
+body.glass .grp,
+body.glass .side,
+body.glass .modal .box,
+body.glass .tabbar,
+body.glass .toast {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  border: 0;
+}
+/* ışık kenarı: üst-sol parlak, alt-sağ hafif */
+body.glass .glass::before,
+body.glass .card::before,
+body.glass .grp::before,
+body.glass .side::before,
+body.glass .modal .box::before,
+body.glass .tabbar::before,
+body.glass .toast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(150deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 32%, rgba(255,255,255,0) 62%, rgba(255,255,255,.16));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* ---- tipografi ---- */
+body.glass h1, body.glass h2, body.glass h3 { letter-spacing: -.02em; }
+body.glass .muted,
+body.glass .hint,
+body.glass .lead,
+body.glass small { color: var(--label2); }
+body.glass code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .92em;
+  color: var(--label);
+  background: rgba(255,255,255,.09);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+/* ---- düğmeler: kapsül ---- */
+body.glass .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255,255,255,.10);
+  color: var(--label);
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.20);
+  transition: background .15s var(--ease), transform .1s var(--ease), filter .15s var(--ease), opacity .15s;
+}
+body.glass .btn:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+body.glass .btn:active:not(:disabled) { transform: scale(.97); }
+body.glass .btn:disabled { opacity: .4; cursor: default; }
+body.glass .btn svg.i, body.glass .btn svg.ic { width: 15px; height: 15px; }
+
+/* birincil eylem (eski adı .red): sistem mavisi */
+body.glass .btn.red {
+  background: linear-gradient(180deg, var(--tint-hi), var(--tint));
+  color: #fff;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.45), 0 4px 14px rgba(10,132,255,.30);
+}
+body.glass .btn.red:hover:not(:disabled) { filter: brightness(1.08); }
+body.glass .btn.danger {
+  background: rgba(255,69,58,.18);
+  color: #ffb4ae;
+  box-shadow: inset 0 0 0 .5px rgba(255,69,58,.45);
+}
+body.glass .btn.danger:hover:not(:disabled) { background: rgba(255,69,58,.27); }
+
+/* ---- segmentli denetim ---- */
+body.glass .seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--fill);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.06);
+}
+body.glass .seg button {
+  min-height: 28px;
+  padding: 0 13px;
+  border-radius: 99px;
+  color: var(--label2);
+  font-size: 12.5px;
+  font-weight: 560;
+  transition: background .18s var(--ease), color .18s var(--ease), transform .1s var(--ease);
+}
+body.glass .seg button.on {
+  background: var(--thumb);
+  color: var(--label);
+  box-shadow: 0 1px 2px rgba(0,0,0,.32), inset 0 .5px 0 rgba(255,255,255,.16);
+}
+body.glass .seg button:not(.on):hover { background: rgba(255,255,255,.06); color: var(--label); }
+body.glass .seg button:active { transform: scale(.97); }
+
+/* ---- anahtar ---- */
+body.glass .switch {
+  position: relative;
+  width: 42px;
+  height: 26px;
+  flex: none;
+  border-radius: 99px;
+  background: rgba(120,120,128,.34);
+  cursor: pointer;
+  transition: background .2s var(--ease);
+}
+body.glass .switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  transition: left .2s var(--ease);
+}
+body.glass .switch.on { background: var(--green); }
+body.glass .switch.on::after { left: 19px; }
+
+/* ---- form öğeleri ---- */
+body.glass input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255,255,255,.16);
+  outline: none;
+}
+body.glass input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.45);
+}
+body.glass input[type=checkbox] { accent-color: var(--tint); width: 16px; height: 16px; }
+body.glass select,
+body.glass input[type=text],
+body.glass input[type=number] {
+  font: inherit;
+  color: var(--label);
+  background: rgba(0,0,0,.28);
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 10px;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14), inset 0 1px 2px rgba(0,0,0,.2);
+}
+body.glass select option { color: #111; }
+
+/* ---- odak ---- */
+body.glass button:focus-visible,
+body.glass input:focus-visible,
+body.glass select:focus-visible,
+body.glass a:focus-visible,
+body.glass [tabindex]:focus-visible {
+  outline: 2px solid var(--tint-hi);
+  outline-offset: 2px;
+}
+
+/* ---- harita görünümü (mapzoom.js) ---- */
+body.glass .mapzoom {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0c1016;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.12);
+  touch-action: none;
+  cursor: grab;
+}
+body.glass .mapzoom:focus-visible { outline: 2px solid var(--tint-hi); outline-offset: 2px; }
+body.glass .mapzoom.is-dragging { cursor: grabbing; }
+body.glass .mapzoom #mapCanvas {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  transform-origin: 0 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+body.glass .mapzoom__ctl {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+body.glass .mapzoom__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(22,24,30,.74);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.22), 0 2px 8px rgba(0,0,0,.35);
+  color: var(--label);
+  font: 600 11px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  cursor: pointer;
+}
+body.glass .mapzoom__btn:hover { background: rgba(40,44,54,.82); }
+body.glass .mapzoom__btn:active { transform: scale(.96); }
+body.glass .mapzoom__btn svg {
+  width: 15px; height: 15px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+body.glass .mapzoom__pct { width: auto; min-width: 40px; padding: 0 7px; color: var(--label2); font-variant-numeric: tabular-nums; }
+
+/* ---- geri düşüşler ---- */
+@media (prefers-reduced-transparency: reduce) {
+  body.glass { background: #101014; }
+  body.glass .mapzoom__btn { -webkit-backdrop-filter: none; backdrop-filter: none; background: #22242b; }
+  body.glass .glass,
+  body.glass .card,
+  body.glass .grp,
+  body.glass .side,
+  body.glass .modal .box,
+  body.glass .tabbar,
+  body.glass .toast {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #1c1c21;
+  }
+}
+@media (prefers-contrast: more) {
+  body.glass { --label2: rgba(235,235,245,.86); --label3: rgba(235,235,245,.62); --sep: rgba(255,255,255,.30); }
+  body.glass .glass::before,
+  body.glass .card::before,
+  body.glass .grp::before,
+  body.glass .side::before,
+  body.glass .modal .box::before,
+  body.glass .tabbar::before,
+  body.glass .toast::before { background: rgba(255,255,255,.5); }
+}

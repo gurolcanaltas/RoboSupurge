@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboBar Harita · LIDAR görünümü</title>
+<link rel="stylesheet" href="menubar.css">
+<link rel="stylesheet" href="map.css">
+</head>
+<body class="map">
+<div id="load">Harita verisi ve three.js yükleniyor…</div>
+<div id="stage"></div>
+<section class="mhud" aria-live="polite">
+  <h1 id="title">Robot süpürge haritası</h1>
+  <p class="sub" id="sub"></p>
+  <div class="nums" id="nums"></div>
+  <p class="note" id="note"></p>
+  <p class="note" id="liveState"><span id="liveTxt">Yeni harita takibi…</span> <button id="liveChk" class="link">Şimdi kontrol et</button></p>
+</section>
+<details class="med" id="ed" open>
+  <summary>Bölge temizliği ve yasak alan</summary>
+  <div class="mseg" role="group" aria-label="Düzenleme modu">
+    <button id="m-gez" aria-pressed="true">Gez</button>
+    <button id="m-blok" aria-pressed="false">Blok seç</button>
+    <button id="m-yasak" aria-pressed="false">Yasak alan</button>
+    <button id="m-engel" aria-pressed="false">Engeller</button>
+  </div>
+  <p class="hint" id="hint"></p>
+  <div class="grid3">
+    <label>Blok boyu<select id="bsize"><option value="0.25">25 cm</option><option value="0.5" selected>50 cm</option><option value="1">1 m</option></select></label>
+    <label>Emiş<select id="suction"><option value="gentle">Sessiz</option><option value="normal" selected>Normal</option><option value="strong">Güçlü</option></select></label>
+    <label>Geçiş<select id="passes"><option>1</option><option>2</option><option>3</option></select></label>
+  </div>
+  <div class="mrow"><select id="roomSel" aria-label="Oda"></select><button id="roomAdd">Odayı seç</button></div>
+  <p class="msum" id="sum"></p>
+  <div id="obPanel" hidden>
+    <p class="msum" id="obInfo">Bir engele tıkla.</p>
+    <label class="fld">Ad <input id="obName" type="text" maxlength="24" autocomplete="off" disabled></label>
+    <label class="fld">Yükseklik <input id="obH" type="range" min="0.05" max="2" step="0.05" value="0.45" disabled><output id="obHv">–</output></label>
+    <div class="macts"><button id="obReset" disabled>Varsayılan yükseklik</button></div>
+  </div>
+  <ul id="zlist"></ul>
+  <div class="macts">
+    <button id="undo">Geri al</button>
+    <button id="clear">Seçimi temizle</button>
+    <button id="copy">Komutu kopyala</button>
+    <button id="save" class="pri">Kaydet</button>
+  </div>
+  <div class="macts" id="robotActs">
+    <button id="r-read">Robottan oku</button>
+    <button id="r-ban">Yasak alanları gönder</button>
+    <button id="r-clean" class="pri">Bölgeyi temizlet</button>
+  </div>
+  <p class="msg" id="msg">Seçimler bu uygulamada saklanır; Kaydet, viewer3d/zones.json dosyasına yazar.</p>
+  <textarea id="out" readonly hidden aria-label="Komut JSON"></textarea>
+</details>
+<nav class="mbar" aria-label="Görünüm denetimleri">
+  <div class="mseg" role="group" aria-label="Kat">
+    <button id="f-live" aria-pressed="true">Güncel</button>
+    <button id="f-ust" aria-pressed="false">Üst kat</button>
+    <button id="f-alt" aria-pressed="false">Alt kat</button>
+    <button id="f-both" aria-pressed="false">İki kat</button>
+  </div>
+  <div class="mseg" role="group" aria-label="Kamera">
+    <button id="v-iso">Eğik</button>
+    <button id="v-top">Üstten</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="t-path" checked> Rota</label>
+  <label class="chk"><input type="checkbox" id="t-heat"> Kapsama</label>
+  <label class="chk"><input type="checkbox" id="t-lbl" checked> Odalar</label>
+  <label class="rng">Duvar <input type="range" id="wall" min="0.1" max="2.6" step="0.05" value="0.8" aria-label="Duvar yüksekliği (metre)"></label>
+  <button id="play" aria-label="Rotayı oynat">▶</button>
+  <label class="rng">Rota <input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Rota ilerlemesi"></label>
+  <a class="chk" href="map.html" style="color:inherit;text-decoration:none">Tasarlanmış oda</a>
+</nav>
+<script src="/api/mapedit/floors.js"></script>
+<script type="importmap">{"imports":{"three":"/menubar/vendor/build/three.module.js","three/addons/":"/menubar/vendor/examples/jsm/"}}</script>
+<script>
+// three.js yerelden (vendor/) gelir; 15 sn içinde sahne kurulmadıysa nedenini göster
+setTimeout(() => { const l = document.getElementById('load'); if (l) l.textContent = !window.FLOORS ? 'Harita verisi (floors.js) yüklenemedi: sunucuyu ve node viewer3d/build_floors.js çıktısını kontrol edin.' : 'three.js yüklenemedi (vendor/ dosyalarını kontrol edin).'; }, 15000);
+</script>
+<script type="module" src="lidar.js"></script>
+</body>
+</html>

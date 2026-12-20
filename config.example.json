@@ -1,0 +1,20 @@
+{
+  "device": {
+    "id": "CIHAZ_KIMLIGI",
+    "ip": "",
+    "product_key": "",
+    "name": "Robot süpürge",
+    "category": "sd",
+    "port": 6668,
+    "local_key": ""
+  },
+  "cloud": {
+    "access_id": "TUYA_ACCESS_ID",
+    "access_secret": "TUYA_ACCESS_SECRET",
+    "region": "eu"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787
+  }
+}

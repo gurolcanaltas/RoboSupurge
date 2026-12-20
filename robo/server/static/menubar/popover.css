@@ -1,0 +1,156 @@
+/* RoboBar menü çubuğu paneli: Liquid Glass (macOS 26) yaklaşımı.
+   İçerik (3B oda) altta; denetimler üstünde yüzen cam. Tek vurgu: sistem mavisi. Ayrıntı: docs/TASARIM_PLANI.md */
+.pop {
+  --label: rgba(255,255,255,.92); --label2: rgba(235,235,245,.60); --label3: rgba(235,235,245,.32);
+  --sep: rgba(255,255,255,.10); --track: rgba(118,118,128,.24); --thumb: rgba(255,255,255,.20);
+  --tint: #0a84ff; --tint-hi: #3c9dff; --green: #30d158; --red: #ff453a;
+  --ease: cubic-bezier(.2,.8,.2,1);
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; letter-spacing: -.005em; color: var(--label);
+}
+/* Uygulamada pencerenin arkası saydam: macOS'un kendi popover malzemesi görünür. Tarayıcıda koyu nötr zemin. */
+html.native, html.native body.pop { background: transparent; }
+html:not(.native) body.pop { background: #1c1c1e; }
+.pop .app { background: none; padding: 10px; gap: 10px; }
+
+/* ---- cam ---- */
+.pop .glass, .pop .cap, .pop .area {
+  position: relative; isolation: isolate;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05));
+  -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.34), 0 6px 20px rgba(0,0,0,.26);
+  border: 0;
+}
+/* ışık kenarı: üst-sol parlak, alt-sağ hafif */
+.pop .glass::before, .pop .cap::before, .pop .area::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: -1;
+  background: linear-gradient(150deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 32%, rgba(255,255,255,0) 62%, rgba(255,255,255,.16));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* ---- içerik katmanı: 3B oda ---- */
+.pop .stage { height: 340px; border: 0; border-radius: 22px; background: radial-gradient(120% 90% at 50% 35%, #2a2a2f, #121214 75%); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.08); }
+.pop .stage .loading { color: var(--label2); }
+
+/* durum kapsülü (sol üst) */
+.pop .status-cap { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 9px; border-radius: 16px; max-width: calc(100% - 200px); }
+.pop .status-cap .dot { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; letter-spacing: -.012em; color: var(--label); }
+.pop .status-cap .dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--label3)); box-shadow: 0 0 0 2px rgba(0,0,0,.18); flex: none; }
+.pop .status-cap .sub { font-size: 11.5px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop .status-cap .sub > *:not(:empty):not(:first-child)::before { content: "·"; margin: 0 5px; }
+.pop .status-cap .sub > *:empty { display: none; }
+.pop .status-cap .conn { display: inline; } .pop .status-cap .conn i { display: none; }
+.pop .status-cap .conn.off { color: var(--red); }
+.pop .badge-setup { margin-top: 4px; align-self: flex-start; }
+
+/* pil + yenile (sağ üst) */
+.pop .batt-cap { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: 99px; }
+.pop .batt { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pop .batt .bar { width: 24px; height: 11px; border: 1.2px solid rgba(255,255,255,.55); border-radius: 3.5px; padding: 1.2px; position: relative; display: block; }
+.pop .batt .bar::after { content: ""; position: absolute; right: -3.5px; top: 3px; width: 1.6px; height: 3.5px; background: rgba(255,255,255,.55); border-radius: 0 1px 1px 0; }
+.pop .batt .bar b { display: block; height: 100%; border-radius: 1.5px; }
+
+/* görünüm araçları (sağ alt) */
+.pop .view-cap { position: absolute; right: 10px; bottom: 10px; left: auto; top: auto; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 99px; }
+.pop .vseg { display: flex; gap: 0; padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pop .vseg button { min-height: 28px; padding: 0 11px; border-radius: 99px; font-size: 12px; font-weight: 560; color: var(--label2); transition: background .18s var(--ease), color .18s var(--ease); }
+.pop .vseg button[aria-checked=true] { background: var(--thumb); color: var(--label); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.pop .vsep { width: .5px; height: 16px; background: var(--sep); margin: 0 3px; }
+.pop .gbtn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--label); transition: background .15s var(--ease), transform .1s var(--ease), opacity .15s; }
+.pop .gbtn:hover { background: rgba(255,255,255,.12); }
+.pop .gbtn:active { transform: scale(.92); }
+.pop .gbtn svg.i { width: 15px; height: 15px; }
+.pop .gbtn.tog[aria-pressed=false] { color: var(--label3); }
+.pop .live-badge { position: absolute; left: 10px; bottom: 10px; top: auto; z-index: 2; padding: 6px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: var(--label2); }
+.pop .live-badge.on { color: var(--green); } .pop .live-badge.off { color: #ffd60a; }
+.pop .clean-badge { position: absolute; left: 10px; bottom: 44px; right: auto; top: auto; z-index: 2; padding: 6px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: var(--green); }
+
+/* ---- uyarı ---- */
+.pop .banner { display: flex; align-items: center; gap: 9px; padding: 9px 13px; border-radius: 14px; border: 0; font-size: 12.5px; color: var(--label);
+  background: rgba(255,69,58,.16); box-shadow: inset 0 .5px 0 rgba(255,255,255,.14); }
+.pop .banner[hidden], .pop [hidden] { display: none !important; }
+.pop .banner svg.i { width: 16px; height: 16px; color: var(--red); }
+.pop .banner.info { background: rgba(10,132,255,.16); } .pop .banner.info svg.i { color: var(--tint-hi); }
+
+/* ---- eylemler: kapsüller ---- */
+.pop .quick { gap: 10px; padding: 0; }
+.pop .actions { display: flex; gap: 8px; flex: none; }
+.pop .cap { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 16px; border-radius: 99px;
+  font-size: 13px; font-weight: 600; color: var(--label); white-space: nowrap; transition: transform .1s var(--ease), opacity .15s, filter .15s; }
+.pop .cap:hover:not(:disabled) { filter: brightness(1.15); }
+.pop .cap:active:not(:disabled) { transform: scale(.97); }
+.pop .cap:disabled { opacity: .38; cursor: default; }
+.pop .cap svg.ic { width: 16px; height: 16px; }
+.pop .cap.prominent { flex: 1; font-size: 14px; color: #fff; background: linear-gradient(180deg, var(--tint-hi), var(--tint)); box-shadow: inset 0 .5px 0 rgba(255,255,255,.45), 0 4px 14px rgba(0,0,0,.28); }
+.pop .cap.prominent::before { opacity: .6; }
+.pop .cap.busy { opacity: .6; pointer-events: none; }
+
+/* ---- gruplu liste (Denetim Merkezi) ---- */
+.pop .list { border-radius: 18px; padding: 0 14px; flex: none; }
+.pop .li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; }
+.pop .li + .li { box-shadow: inset 0 .5px 0 var(--sep); }
+.pop .li-k { font-size: 13px; color: var(--label); white-space: nowrap; }
+.pop .li-v { font-size: 13px; color: var(--label2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pop .seg { flex: none; background: var(--track); border-radius: 99px; padding: 2px; gap: 0; }
+.pop .seg button { min-height: 26px; padding: 0 12px; border-radius: 99px; font-size: 12px; font-weight: 560; color: var(--label2); }
+.pop .seg button.on { background: var(--thumb); color: var(--label); box-shadow: 0 1px 2px rgba(0,0,0,.28), inset 0 .5px 0 rgba(255,255,255,.18); }
+.pop .seg button:not(.on):hover { background: rgba(255,255,255,.06); color: var(--label); }
+.pop .switch { width: 40px; height: 24px; background: rgba(120,120,128,.36); }
+.pop .switch::after { width: 20px; height: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.pop .switch.on { background: var(--green); } .pop .switch.on::after { left: 18px; }
+.pop .li-range input[type=range] { max-width: 220px; accent-color: var(--tint); }
+
+/* ---- alan temizliği: açılır satır ---- */
+.pop .area { border-radius: 18px; overflow: visible; padding: 0; flex: none; }
+.pop .area-h { min-height: 44px; padding: 0 14px; gap: 10px; }
+.pop .area-h b { font-size: 13px; font-weight: 400; }
+.pop .area-h .sum { color: var(--label2); font-size: 13px; }
+.pop .area-h svg.chev { color: var(--label3); }
+.pop .area-b { padding: 2px 14px 14px; gap: 10px; box-shadow: inset 0 .5px 0 var(--sep); padding-top: 12px; }
+.pop .area-b > .seg { align-self: stretch; } .pop .area-b > .seg button { flex: 1; }
+.pop .area-opts .opt > label { color: var(--label2); }
+.pop .area-opts .opt .seg button { flex: 1; }
+.pop .chip { background: rgba(255,255,255,.08); border: 0; border-radius: 99px; padding: 6px 12px; box-shadow: inset 0 .5px 0 rgba(255,255,255,.16); }
+.pop .chip.on { background: rgba(10,132,255,.26); box-shadow: inset 0 0 0 1px rgba(10,132,255,.6); }
+.pop .chip small { color: var(--label2); }
+.pop .hint { color: var(--label2); font-size: 12px; }
+.pop .qbtn.accent { height: 40px; min-height: 40px; border-radius: 99px; border: 0; background: rgba(10,132,255,.2); color: #69b4ff; font-weight: 600; }
+.pop .qbtn.accent:hover:not(:disabled) { background: rgba(10,132,255,.3); }
+.pop .qbtn.accent:disabled { opacity: .45; }
+.pop .area-confirm { background: rgba(255,255,255,.06); border: 0; border-radius: 14px; box-shadow: inset 0 .5px 0 rgba(255,255,255,.14); }
+.pop .area-confirm .btn { border-radius: 99px; border: 0; background: rgba(255,255,255,.12); }
+.pop .area-confirm .btn.red { background: var(--tint); color: #fff; }
+
+/* manuel kontrol */
+.pop .padcard { border-radius: 18px; padding: 8px; flex: none; }
+.pop .pad button { background: rgba(255,255,255,.08); border: 0; border-radius: 50%; }
+.pop .pad .stp { background: rgba(255,69,58,.22); }
+
+/* ---- alt çubuk: macOS menü kalıbı (pencere açan komutlar "…" ile) ---- */
+.pop .footer { justify-content: center; gap: 2px; border: 0; padding: 0; }
+.pop .footer button { flex: none; min-height: 28px; padding: 0 12px; border-radius: 99px; background: none; border: 0; color: var(--label2); font-size: 12.5px; font-weight: 500; }
+.pop .footer button:hover { background: rgba(255,255,255,.08); color: var(--label); }
+
+.pop .toast { border-radius: 99px; background: rgba(44,44,46,.82); border: 0; box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 10px 30px rgba(0,0,0,.4); }
+.pop .offline .quick { opacity: .45; }
+.pop button:focus-visible, .pop input:focus-visible, .pop [tabindex]:focus-visible { outline: 2px solid var(--tint-hi); outline-offset: 2px; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .pop .glass, .pop .cap, .pop .area, .pop .toast { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2c2c2e; }
+  .pop .cap.prominent { background: var(--tint); }
+  html.native body.pop { background: #1c1c1e; }
+}
+@media (prefers-contrast: more) {
+  .pop { --label2: rgba(235,235,245,.85); --label3: rgba(235,235,245,.6); --sep: rgba(255,255,255,.3); }
+  .pop .glass, .pop .cap, .pop .area { box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+}
+
+/* derinlik: sahne kenarlarında hafif kararma; göz odanın ortasına gider (tıklamayı engellemez) */
+.pop .stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0,0,0,.38) 100%); }
+/* oda seçici (görünüm kapsülünde) */
+.pop .rsel { appearance: none; -webkit-appearance: none; height: 28px; max-width: 150px; padding: 0 24px 0 11px; border: 0; border-radius: 99px; background: transparent; color: var(--label); font: 560 12px -apple-system, sans-serif; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3-3 3 3M3 7.5l3 3 3-3' fill='none' stroke='%23ccc' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 10px; }
+.pop .rsel:hover { background-color: rgba(255,255,255,.1); }
+.pop .rsel option { color: #111; }

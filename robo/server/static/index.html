@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Süpürge">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="panel.css">
+  <title>Robot Süpürge</title>
+</head>
+<body class="glass">
+  <header class="topbar glass">
+    <div class="topbar__title">
+      <h1 id="deviceName">Robot süpürge</h1>
+      <span class="pill" id="connPill"><i class="dot"></i><span id="connText">Bağlanıyor</span></span>
+    </div>
+    <button class="iconbtn" id="refreshBtn" aria-label="Yenile" title="Yenile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button>
+  </header>
+
+  <main>
+    <!-- KONTROL -->
+    <section class="tab" id="tab-control">
+      <div class="card hero" id="hero">
+        <div class="hero__top">
+          <div>
+            <div class="hero__activity" id="activity">—</div>
+            <div class="hero__sub" id="heroSub">Durum bekleniyor</div>
+          </div>
+          <div class="battery" id="batteryWrap">
+            <svg viewBox="0 0 44 44" class="battery__ring" aria-hidden="true">
+              <circle class="battery__track" cx="22" cy="22" r="19"></circle>
+              <circle class="battery__fill" id="batteryRing" cx="22" cy="22" r="19"></circle>
+            </svg>
+            <span class="battery__text" id="batteryText">--</span>
+          </div>
+        </div>
+        <div class="hero__stats">
+          <div class="stat"><span class="stat__value" id="cleanTime">--</span><span class="stat__label">dakika</span></div>
+          <div class="stat"><span class="stat__value" id="cleanArea">--</span><span class="stat__label">m²</span></div>
+          <div class="stat"><span class="stat__value" id="statusText">--</span><span class="stat__label">durum</span></div>
+        </div>
+        <div class="hero__actions">
+          <button class="btn btn--primary" id="mainBtn" disabled>Başlat</button>
+          <div class="hero__secondary">
+            <button class="btn btn--soft" id="dockBtn" disabled>⤓ İstasyona gönder</button>
+            <button class="btn btn--soft" id="locateBtn" disabled>🔊 Cihazı bul</button>
+          </div>
+        </div>
+        <div class="alert" id="faultAlert" hidden></div>
+      </div>
+
+      <div class="card" id="settingsCard" hidden>
+        <h2 class="card__title">Temizlik ayarları</h2>
+        <div id="settingsList"></div>
+      </div>
+
+      <div class="card" id="padCard" hidden>
+        <h2 class="card__title">Manuel kontrol</h2>
+        <p class="muted">Hareket için yön tuşunu basılı tutun; bırakınca durur.</p>
+        <div class="pad">
+          <button class="pad__btn pad__btn--up" data-dir="forward" aria-label="İleri">▲</button>
+          <button class="pad__btn pad__btn--left" data-dir="turn_left" aria-label="Sola dön">◀</button>
+          <button class="pad__btn pad__btn--stop" data-dir="stop" aria-label="Dur">■</button>
+          <button class="pad__btn pad__btn--right" data-dir="turn_right" aria-label="Sağa dön">▶</button>
+          <button class="pad__btn pad__btn--down" data-dir="backward" aria-label="Geri">▼</button>
+        </div>
+      </div>
+
+      <p class="hint" id="setupHint" hidden>
+        Yerel kontrol için kurulum tamamlanmadı. <a href="menubar/settings.html#account">Tuya anahtarlarınızı girin</a>.
+      </p>
+    </section>
+
+    <!-- HARİTA -->
+    <section class="tab" id="tab-map" hidden>
+      <div class="card">
+        <h2 class="card__title">Harita</h2>
+        <p class="muted">Cihazın yüklediği anlık harita ve rota dosyaları Tuya bulutundan alınır.
+          Dosyalar <code>data/maps</code> klasörüne kaydedilir.</p>
+        <button class="btn btn--primary" id="mapBtn">Anlık haritayı getir</button>
+        <div id="mapResult" class="mapresult"></div>
+        <div class="mapviewer" id="mapViewer" hidden>
+          <div class="mapviewer__toolbar">
+            <label>Stil
+              <select id="mapTheme">
+                <option value="classic">Standart</option>
+                <option value="lidar">LIDAR</option>
+              </select>
+            </label>
+            <label class="mapviewer__check"><input type="checkbox" id="mapPathToggle" checked> Rota</label>
+          </div>
+          <canvas id="mapCanvas" role="img" aria-label="Süpürge haritası"></canvas>
+          <div id="mapMeta" class="mapviewer__meta"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card__title">Geçmiş kayıtlar</h2>
+        <button class="btn btn--soft" id="historyBtn">Kayıtları getir</button>
+        <ul class="history" id="historyList"></ul>
+      </div>
+    </section>
+
+    <!-- VERİ -->
+    <section class="tab" id="tab-data" hidden>
+      <div class="card">
+        <h2 class="card__title">Veri noktaları (DP)</h2>
+        <p class="muted">Cihazın bildirdiği tüm değerler. Yazılabilir olanlar buradan değiştirilebilir.</p>
+        <div class="dplist" id="dpList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tabbar__btn is-active" data-tab="control"><span class="tabbar__icon">⌂</span>Kontrol</button>
+    <button class="tabbar__btn" data-tab="map"><span class="tabbar__icon">▦</span>Harita</button>
+    <button class="tabbar__btn" data-tab="data"><span class="tabbar__icon">≡</span>Veri</button>
+  </nav>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="mapzoom.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

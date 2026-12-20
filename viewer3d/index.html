@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Süpürge Haritası 3B</title>
+<meta name="claude:search" content="Bir robot süpürgenin kaydettiği iki katlı ev haritasının three.js ile kurulmuş 2.5 boyutlu maketi. Odalar renkli zeminler, duvarlar yükseltilmiş bloklar olarak görünür; temizlik rotası animasyonla oynatılır ve kapsama ısı haritası açılıp kapatılabilir. Kat planı, LIDAR haritası ve mimari maket görünümüne benzer.">
+<style>
+/* VOICE: sakin, teknik; bir mimari maket masası.
+   IDEA: robotun LIDAR ile ölçtüğü evin beyaz köpük maketi, üstünde rotanın ışıklı izi.
+   PICTURE: tam ekran 3B sahne; odalar pastel zemin, duvarlar taş blok, rota camgöbeği iz.
+   COLOUR+TYPE: beton gri zemin, gece #121417; vurgu turuncu #ff4f00 yalnız robotta; Geist.
+   LAYOUT: sahne tüm ekran; sol üstte başlık + rakamlar, altta tek satır kontrol şeridi. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap');
+:root{color-scheme:light dark;--bg:light-dark(#e6e7e9,#121417);--ink:light-dark(#141517,#eceef1);--mute:light-dark(#5d6168,#9aa0a8);--panel:light-dark(rgba(255,255,255,.82),rgba(22,24,28,.82));--line:light-dark(#cfd1d5,#2b2f35);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+.hud{position:fixed;left:16px;top:16px;max-width:min(360px,calc(100vw - 32px));background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:16px 18px;pointer-events:auto}
+h1{font-size:22px;line-height:1.1;margin:0 0 4px;font-weight:600;text-wrap:balance}
+.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nums b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums span{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:8px;width:max-content;max-width:calc(100vw - 24px)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+button,.chk{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:0;min-height:40px;padding:0 12px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chk{border:1px solid var(--line);border-radius:10px}
+.chk input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+.rng{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:0 6px}
+.rng input{width:110px;accent-color:var(--acc)}
+#play{border:1px solid var(--line);border-radius:10px;min-width:44px;justify-content:center}
+.lbl{font:500 12px/1.2 Geist,system-ui,sans-serif;color:#141517;background:rgba(255,255,255,.9);border-radius:6px;padding:3px 7px;text-align:center;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.18);pointer-events:none}
+.lbl small{display:block;font-weight:400;color:#5d6168;font-size:11px}
+.ed{position:fixed;right:16px;top:16px;width:min(300px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ed summary{font-weight:600;font-size:16px;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.ed .seg{margin:8px 0}.ed .seg button{flex:1;justify-content:center;padding:0 8px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.grid2 label{font-size:12px;color:var(--mute);display:grid;gap:2px}
+select{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 6px;width:100%}
+select option{color:#141517}
+.row{display:flex;gap:6px;margin-bottom:8px}.row select{flex:1}
+.row button,.acts button{border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 10px;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acts .pri{background:#00a3b6;color:#fff;border-color:#00a3b6}
+button:disabled{opacity:.45;cursor:not-allowed}
+.sum{font-size:14px;margin:6px 0}.sum b{font-variant-numeric:tabular-nums}
+#zlist{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
+#zlist li{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:3px 0}
+#zlist li::before{content:"";width:10px;height:10px;border-radius:2px;background:#e5332a;flex:none}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer}
+button.link:disabled{color:var(--mute);text-decoration:none;cursor:default}
+#zlist li span{font-size:12px;color:var(--mute);white-space:nowrap}
+#zlist li input,.fld input[type=text]{flex:1;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:32px;padding:0 8px;width:100%}
+.fld{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:6px 0}
+.fld input[type=range]{flex:1;accent-color:var(--acc)}
+.fld output{min-width:52px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.zl{font:500 11px/1.2 Geist,system-ui,sans-serif;color:#fff;background:#c9271f;border-radius:5px;padding:2px 6px;white-space:nowrap;pointer-events:none}
+#zlist button{min-height:30px;padding:0 8px;font-size:13px}
+.msg{font-size:12px;color:var(--mute);margin:8px 0 0}
+#out{width:100%;height:120px;font:12px/1.4 ui-monospace,Consolas,monospace;margin-top:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+#stage.edit canvas{cursor:crosshair}
+@media(max-width:760px){.ed{top:auto;bottom:170px;max-height:40vh}.hud .note{display:none}}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+@media(max-width:600px){.hud{padding:12px 14px}h1{font-size:18px}.nums b{font-size:17px}.rng input{width:80px}.bar{bottom:8px}}
+</style>
+</head>
+<body>
+<div id="load">Harita verisi ve three.js yükleniyor…</div>
+<div id="stage"></div>
+<section class="hud" aria-live="polite">
+  <h1 id="title">Robot süpürge haritası</h1>
+  <p class="sub" id="sub">Grid.map, segMapFram, path_map, PathAndPos ve AreaSetting dosyalarından</p>
+  <div class="nums" id="nums"></div>
+  <p class="note" id="note"></p>
+  <p class="note" id="liveState"><span id="liveTxt">Yeni harita takibi…</span> <button id="liveChk" class="link">Şimdi kontrol et</button></p>
+</section>
+<details class="ed" id="ed" open>
+  <summary>Bölge temizliği ve yasak alan</summary>
+  <div class="seg" role="group" aria-label="Düzenleme modu">
+    <button id="m-gez" aria-pressed="true">Gez</button>
+    <button id="m-blok" aria-pressed="false">Blok seç</button>
+    <button id="m-yasak" aria-pressed="false">Yasak alan</button>
+    <button id="m-engel" aria-pressed="false">Engeller</button>
+  </div>
+  <p class="hint" id="hint"></p>
+  <div class="grid2">
+    <label>Blok boyu<select id="bsize"><option value="0.25">25 cm</option><option value="0.5" selected>50 cm</option><option value="1">1 m</option></select></label>
+    <label>Emiş<select id="suction"><option value="gentle">Sessiz</option><option value="normal" selected>Normal</option><option value="strong">Güçlü</option></select></label>
+    <label>Geçiş<select id="passes"><option>1</option><option>2</option><option>3</option></select></label>
+  </div>
+  <div class="row"><select id="roomSel" aria-label="Oda"></select><button id="roomAdd">Odayı seç</button></div>
+  <p class="sum" id="sum"></p>
+  <div id="obPanel" hidden>
+    <p class="sum" id="obInfo">Bir engele tıkla.</p>
+    <label class="fld">Ad <input id="obName" type="text" maxlength="24" autocomplete="off" disabled></label>
+    <label class="fld">Yükseklik <input id="obH" type="range" min="0.05" max="2" step="0.05" value="0.45" disabled><output id="obHv">–</output></label>
+    <div class="acts"><button id="obReset" disabled>Varsayılan yükseklik</button></div>
+  </div>
+  <ul id="zlist"></ul>
+  <div class="acts">
+    <button id="undo">Geri al</button>
+    <button id="clear">Seçimi temizle</button>
+    <button id="copy">Komutu kopyala</button>
+    <button id="save" class="pri">Kaydet</button>
+  </div>
+  <div class="acts" id="robotActs">
+    <button id="r-read">Robottan oku</button>
+    <button id="r-ban">Yasak alanları gönder</button>
+    <button id="r-clean" class="pri">Bölgeyi temizlet</button>
+  </div>
+  <p class="msg" id="msg">Seçimler bu tarayıcıda saklanır; Kaydet, viewer3d/zones.json dosyasına yazar.</p>
+  <textarea id="out" readonly hidden aria-label="Komut JSON"></textarea>
+</details>
+<nav class="bar" aria-label="Görünüm denetimleri">
+  <div class="seg" role="group" aria-label="Kat">
+    <button id="f-live" aria-pressed="true">Güncel</button>
+    <button id="f-ust" aria-pressed="false">Üst kat</button>
+    <button id="f-alt" aria-pressed="false">Alt kat</button>
+    <button id="f-both" aria-pressed="false">İki kat</button>
+  </div>
+  <div class="seg" role="group" aria-label="Kamera">
+    <button id="v-iso">Eğik</button>
+    <button id="v-top">Üstten</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="t-path" checked> Rota</label>
+  <label class="chk"><input type="checkbox" id="t-heat"> Kapsama</label>
+  <label class="chk"><input type="checkbox" id="t-lbl" checked> Odalar</label>
+  <label class="rng">Duvar <input type="range" id="wall" min="0.1" max="2.6" step="0.05" value="0.8" aria-label="Duvar yüksekliği (metre)"></label>
+  <button id="play" aria-label="Rotayı oynat">▶</button>
+  <label class="rng">Rota <input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Rota ilerlemesi"></label>
+</nav>
+<script src="floors.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const $ = id => document.getElementById(id);
+const ROOM_COLORS = ['#d9dadc','#9cc5e8','#f2c38b','#a9d8b0','#e8a5b5','#c7b6e6','#f0e08a','#8fd3d0','#f4b59a','#b9c98e','#a7b4ef','#e9c4dd','#9fd6f2','#d8c09a','#c4e3a1','#f1a7a0'];
+const STACK_GAP = 7;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const roomName = n => n.replace(/^Room(\d+)$/, 'Oda $1');
+
+// --- sahne ---
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const labelR = new CSS2DRenderer();
+labelR.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+stage.appendChild(labelR.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 3; controls.maxDistance = 80;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.3));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+sun.position.set(-8, 18, 10); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+function syncTheme() { scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor); }
+const themeObs = new MutationObserver(syncTheme);
+themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme);
+syncTheme();
+
+// --- kat kurulumu ---
+function buildFloor(F) {
+  const { w, h, res } = F, cells = b64(F.cells), heat = b64(F.heat);
+  const cls = i => cells[i] & 3, room = i => cells[i] >> 2;
+  // hücre merkezi -> sahne (x, -y); kat kendi merkezine taşınır
+  const cx0 = F.ox + w * res / 2, cy0 = F.oy + h * res / 2;
+  const toX = x => x - cx0, toZ = y => -(y - cy0);
+  const group = new THREE.Group();
+
+  // oda alanları ve merkezleri
+  const acc = {};
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, r = room(i);
+    if (cls(i) !== 1 || !r) continue;
+    const a = acc[r] ||= { n: 0, sx: 0, sy: 0 };
+    a.n++; a.sx += x; a.sy += y;
+  }
+
+  // zemin dokusu
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h);
+  const rgb = ROOM_COLORS.map(c => new THREE.Color(c));
+  const paint = heatOn => {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, o = ((h - 1 - y) * w + x) * 4;
+      if (cls(i) === 0) { img.data[o + 3] = 0; continue; }
+      let c = cls(i) === 2 ? new THREE.Color('#8d9097') : rgb[room(i) % rgb.length].clone();
+      if (border[i]) c.multiplyScalar(0.55);
+      if (heatOn && heat[i]) c.lerp(new THREE.Color(heat[i] > 60 ? '#d7301f' : '#fdae61'), Math.min(0.85, 0.25 + heat[i] / 90));
+      img.data[o] = c.r * 255; img.data[o + 1] = c.g * 255; img.data[o + 2] = c.b * 255; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); tex.needsUpdate = true;
+  };
+  // oda sınırı: zemin hücresinin 4 komşusundan biri başka odanın zeminiyse (duvarsız geçiş)
+  const border = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (cls(i) !== 1) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      const j = Y * w + X; if (cls(j) === 1 && room(j) !== room(i)) { border[i] = 1; break; }
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+  paint(false);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w * res, h * res),
+    new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; floor.receiveShadow = true;
+  group.add(floor);
+
+  // engeller: duvar dışındaki, etrafı zeminle çevrili dolu hücre kümeleri (mobilya, ayak vb.) ve
+  // robotun hiç giremediği, zeminle çevrili kapalı boşluklar (dolap, kanepe altı gibi)
+  const obId = new Int32Array(w * h).fill(-1), obstacles = [], seen = new Uint8Array(w * h);
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const flood = (start, test, conn) => {
+    const st = [start], out = []; seen[start] = 1;
+    while (st.length) {
+      const i = st.pop(); out.push(i); const x = i % w, y = (i / w) | 0;
+      for (const [dx, dy] of conn) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        const j = Y * w + X; if (!seen[j] && test(j)) { seen[j] = 1; st.push(j); }
+      }
+    }
+    return out;
+  };
+  const ring = list => {
+    const inC = new Set(list); let free = 0, unk = 0, occ = 0, edge = false;
+    for (const i of list) {
+      const x = i % w, y = (i / w) | 0;
+      for (const [dx, dy] of N4) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) { edge = true; continue; }
+        const j = Y * w + X; if (inC.has(j)) continue;
+        const c = cls(j); if (c === 1) free++; else if (c === 0) unk++; else occ++;
+      }
+    }
+    return { free, unk, occ, edge };
+  };
+  const addOb = (list, kind) => {
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (const i of list) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); obId[i] = obstacles.length; }
+    obstacles.push({ n: obstacles.length + 1, kind, cells: list.sort((a, b) => a - b), key: `${x0},${y0},${x1},${y1}`,
+      sx: (x1 - x0 + 1) * res, sy: (y1 - y0 + 1) * res, area: list.length * res * res,
+      cx: F.ox + ((x0 + x1) / 2 + 0.5) * res, cy: F.oy + ((y0 + y1) / 2 + 0.5) * res,
+      defH: kind === 'engel' ? 0.45 : 0.6 });
+  };
+  for (let i = 0; i < w * h; i++) if (cls(i) === 2 && !seen[i]) {
+    const c = flood(i, j => cls(j) === 2, N8);
+    if (c.length >= 3 && c.length <= 3000) { const r = ring(c); if (!r.edge && r.free / (r.free + r.unk + 1e-9) >= 0.85) addOb(c, 'engel'); }
+  }
+  for (let i = 0; i < w * h; i++) if (cls(i) === 0 && !seen[i]) {
+    const c = flood(i, j => cls(j) === 0, N4);
+    if (c.length >= 12 && c.length <= 1600) { const r = ring(c); if (!r.edge && r.free >= r.occ && r.free > 0) addOb(c, 'boşluk'); }
+  }
+
+  // satır koşuları -> kutular (taban plakası ve duvarlar)
+  const runs = (test, key) => {
+    const out = [];
+    for (let y = 0; y < h; y++) {
+      let x = 0;
+      while (x < w) {
+        const i = y * w + x;
+        if (!test(i)) { x++; continue; }
+        const k = key(x, y); let e = x + 1;
+        while (e < w && test(y * w + e) && key(e, y) === k) e++;
+        out.push({ x, y, len: e - x, k }); x = e;
+      }
+    }
+    return out;
+  };
+  const nearRoom = (x, y) => {
+    for (let d = 1; d <= 3; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      const r = room(Y * w + X); if (r && cls(Y * w + X) === 1) return r;
+    }
+    return 0;
+  };
+  const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
+  const dummy = new THREE.Object3D();
+  const inst = (list, mat, height, y0, color) => {
+    const m = new THREE.InstancedMesh(box, mat, list.length);
+    list.forEach((r, n) => {
+      dummy.position.set(toX(F.ox + (r.x + r.len / 2) * res), y0, toZ(F.oy + (r.y + 0.5) * res));
+      dummy.scale.set(r.len * res, height, res); dummy.updateMatrix();
+      m.setMatrixAt(n, dummy.matrix);
+      if (color) m.setColorAt(n, color(r));
+    });
+    return m;
+  };
+  const slab = inst(runs(i => cls(i) !== 0 || obId[i] >= 0, () => 0), new THREE.MeshStandardMaterial({ color: '#5c6068', roughness: 1 }), 0.12, -0.12);
+  slab.receiveShadow = true; group.add(slab);
+  const wallCol = rgb.map(c => c.clone().lerp(new THREE.Color('#ffffff'), 0.55));
+  wallCol[0] = new THREE.Color('#f3f3f1');
+  // tek başına kalan engel hücreleri (LIDAR gürültüsü) duvar olarak yükseltilmez
+  const isWall = i => {
+    if (cls(i) !== 2 || obId[i] >= 0) return false;
+    const x = i % w, y = (i / w) | 0; let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const X = x + dx, Y = y + dy;
+      if ((dx || dy) && X >= 0 && Y >= 0 && X < w && Y < h && cls(Y * w + X) === 2) n++;
+    }
+    return n >= 2;
+  };
+  const walls = inst(runs(isWall, nearRoom), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75 }), 1, 0,
+    r => wallCol[r.k % wallCol.length]);
+  walls.castShadow = walls.receiveShadow = true;
+  const sill = inst(runs(i => border[i] === 1, () => 0), new THREE.MeshStandardMaterial({ color: '#2b2f36', roughness: 0.8 }), 0.03, 0);
+  sill.receiveShadow = true; group.add(sill);
+  const wallGroup = new THREE.Group(); wallGroup.add(walls); group.add(wallGroup);
+
+  // engel kütleleri: her biri kendi grubunda, yüksekliği ayrı ayrı ayarlanır (group.scale.y)
+  const obGroup = new THREE.Group(), obMeshes = [];
+  for (const ob of obstacles) {
+    const list = [];
+    for (let k = 0; k < ob.cells.length;) {
+      const i = ob.cells[k], y = (i / w) | 0; let e = k + 1;
+      while (e < ob.cells.length && ob.cells[e] === ob.cells[e - 1] + 1 && ((ob.cells[e] / w) | 0) === y) e++;
+      list.push({ x: i % w, y, len: e - k }); k = e;
+    }
+    ob.mat = new THREE.MeshStandardMaterial({ color: ob.kind === 'engel' ? '#c8ad7f' : '#a98f6a', roughness: 0.7, emissive: '#00b3c7', emissiveIntensity: 0 });
+    const m = inst(list, ob.mat, 1, 0); m.castShadow = m.receiveShadow = true; m.userData.ob = ob;
+    const g = new THREE.Group(); g.add(m); g.scale.y = ob.defH; ob.group = g; obMeshes.push(m); obGroup.add(g);
+  }
+  group.add(obGroup);
+
+  // rota
+  const P = F.path.length > 10 ? F.path : [];
+  const pos = new Float32Array(P.length * 3), col = new Float32Array(P.length * 3);
+  const cA = new THREE.Color('#00b3c7'), cB = new THREE.Color('#3b4cc0'), tmp = new THREE.Color();
+  P.forEach(([x, y], n) => {
+    pos.set([toX(x), 0.035, toZ(y)], n * 3);
+    tmp.copy(cA).lerp(cB, n / P.length); col.set([tmp.r, tmp.g, tmp.b], n * 3);
+  });
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pathLine = new THREE.Line(pg, new THREE.LineBasicMaterial({ vertexColors: true }));
+  group.add(pathLine);
+
+  // robot (disk + LIDAR kulesi) ve şarj istasyonu
+  const robot = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 40), new THREE.MeshStandardMaterial({ color: '#f5f5f3', roughness: 0.4 }));
+  body.position.y = 0.045; body.castShadow = true;
+  const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.035, 24), new THREE.MeshStandardMaterial({ color: '#ff4f00' }));
+  turret.position.set(0.06, 0.105, 0);
+  const bumper = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.012, 8, 40, Math.PI), new THREE.MeshStandardMaterial({ color: '#2a2d33' }));
+  bumper.rotation.set(Math.PI / 2, 0, -Math.PI / 2); bumper.position.y = 0.05;
+  robot.add(body, turret, bumper);
+  const [rx, ry, rt] = P.length ? [...P[P.length - 1], F.pose[2]] : F.pose;
+  robot.position.set(toX(rx), 0, toZ(ry)); robot.rotation.y = rt;
+  group.add(robot);
+  const dock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.26), new THREE.MeshStandardMaterial({ color: '#2a2d33', emissive: '#00b3c7', emissiveIntensity: 0.25 }));
+  dock.position.set(toX(F.charger[0]), 0.06, toZ(F.charger[1])); dock.rotation.y = F.charger[2]; dock.castShadow = true;
+  group.add(dock);
+
+  // oda etiketleri
+  const labels = [];
+  let total = 0;
+  for (const r of F.rooms) {
+    const a = acc[r.id]; if (!a) continue;
+    const m2 = a.n * res * res; total += m2;
+    const gx = Math.round((r.pos[0] - F.ox) / res), gy = Math.round((r.pos[1] - F.oy) / res);
+    const inside = gx >= 0 && gy >= 0 && gx < w && gy < h && room(gy * w + gx) === r.id;
+    const [lx, ly] = inside ? r.pos : [F.ox + (a.sx / a.n + 0.5) * res, F.oy + (a.sy / a.n + 0.5) * res];
+    const el = document.createElement('div'); el.className = 'lbl';
+    el.append(roomName(r.name)); const sm = document.createElement('small'); sm.textContent = `${m2.toFixed(1)} m²`; el.append(sm);
+    const o = new CSS2DObject(el); o.position.set(toX(lx), 0.25, toZ(ly)); group.add(o); labels.push(o);
+  }
+  return { F, group, wallGroup, pathLine, robot, labels, paint, P, toX, toZ, total, size: Math.max(w, h) * res,
+    floorMesh: floor, walls, slab, cls, room, cx0, cy0, obstacles, obMeshes, inst };
+}
+
+// --- durum ---
+const floors = window.FLOORS.map(buildFloor);
+floors.forEach(f => scene.add(f.group));
+let mode = 'live', heatOn = false, playing = false, prog = 1;
+const active = () => mode === 'both' ? floors.filter(f => !f.F.live) : floors.filter(f => f.F.id === mode);
+const routeFloor = () => active().find(f => f.P.length);
+
+function setMode(m) {
+  mode = m;
+  ['live', 'ust', 'alt', 'both'].forEach(k => $('f-' + k).setAttribute('aria-pressed', k === m));
+  floors.forEach(f => {
+    const on = m === 'both' ? !f.F.live : f.F.id === m;
+    f.group.visible = on;
+    f.group.position.y = m === 'both' && f.F.id === 'ust' ? STACK_GAP : 0;
+  });
+  if (m === 'both' && edMode !== 'gez') setEdMode('gez');
+  applyToggles(); updateHud(); view('iso'); refreshEditor();
+}
+function applyToggles() {
+  const showPath = $('t-path').checked, showLbl = $('t-lbl').checked;
+  floors.forEach(f => {
+    const on = f.group.visible;
+    f.pathLine.visible = showPath && !!f.P.length;
+    f.labels.forEach(l => l.visible = on && showLbl);
+    f.wallGroup.scale.y = +$('wall').value;
+  });
+}
+function updateHud() {
+  const list = active();
+  const fmtH = s => `${Math.round(s / 3600)} sa`;
+  $('title').textContent = mode === 'both' ? 'İki kat üst üste (eski kayıt)' : list[0].F.live ? 'Güncel harita' : list[0].F.name + ' (eski kayıt)';
+  const rooms = list.reduce((a, f) => a + f.F.rooms.length, 0), area = list.reduce((a, f) => a + f.total, 0);
+  const one = list[0].F.stats;
+  $('nums').innerHTML = [
+    [rooms, 'oda'], [`${Math.round(area)} m²`, 'ölçülen zemin'],
+    mode === 'both' ? [list.reduce((a, f) => a + f.F.stats.count, 0), 'temizlik'] : [one.count, 'temizlik'],
+  ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const rf = routeFloor();
+  $('sub').textContent = list[0].F.live ? 'Robotun en yeni temizlik kaydındaki harita (Tuya v2 app_map)' : 'Grid.map, segMapFram, path_map, PathAndPos ve AreaSetting dosyalarından';
+  $('note').textContent = list[0].F.live
+    ? `Robotun şu an kullandığı harita (kayıt ${list[0].F.record}, ${new Date(list[0].F.pathTime * 1000).toLocaleDateString('tr-TR')}). Seçimler robotla aynı koordinatta gönderilir.`
+    : mode === 'both'
+    ? 'Katların hizası tahmini; her harita kendi şarj istasyonuna göre ölçülmüş.'
+    : rf ? `Son rota: ${rf.P.length.toLocaleString('tr-TR')} nokta, ${new Date(rf.F.pathTime * 1000).toLocaleDateString('tr-TR')}. Son temizlik ${one.last.CleanArea} m², toplam çalışma ${fmtH(one.time)}.`
+         : `Bu katın arşivinde rota kaydı yok. Son temizlik ${one.last.CleanArea} m², toplam çalışma ${fmtH(one.time)}.`;
+  $('play').disabled = $('scrub').disabled = !rf;
+}
+function view(kind) {
+  const list = active(), size = Math.max(...list.map(f => f.size)) * 0.62;
+  const cy = mode === 'both' ? STACK_GAP / 2 : 0;
+  // görüş alanına sığdır: dar ekranda yatay açı belirleyici olur
+  const half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const dist = size / Math.tan(half) / Math.min(1, camera.aspect) * 0.9;
+  controls.target.set(0, cy, 0);
+  if (kind === 'top') camera.position.set(0, cy + dist, 0.01);
+  else if (mode === 'both') camera.position.set(-dist * 0.55, cy + dist * 0.42, dist * 0.85);
+  else camera.position.set(-dist * 0.38, cy + dist * 0.72, dist * 0.62);
+  controls.update();
+}
+function setProgress(p) {
+  prog = p; $('scrub').value = Math.round(p * 1000);
+  floors.forEach(f => {
+    if (!f.P.length) return;
+    const n = Math.max(2, Math.round(p * (f.P.length - 1)) + 1);
+    f.pathLine.geometry.setDrawRange(0, n);
+    const a = f.P[n - 1], b = f.P[Math.max(0, n - 4)];
+    f.robot.position.set(f.toX(a[0]), 0, f.toZ(a[1]));
+    if (a[0] !== b[0] || a[1] !== b[1]) f.robot.rotation.y = Math.atan2(a[1] - b[1], a[0] - b[0]);
+  });
+}
+
+// --- 3B düzenleyici: blok seçimi + yasak alan + engeller ---
+const ZONE_H = 0.3, STORE = 'robomap3d:v2:', PX = 4; // PX: kaplama dokusunda hücre başına piksel
+let edMode = 'gez';
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const edFloor = () => mode === 'both' ? null : floors.find(f => f.F.id === mode);
+const SEL_MAT = new THREE.MeshStandardMaterial({ color: '#00b3c7', emissive: '#00b3c7', emissiveIntensity: 0.35, roughness: 0.5, transparent: true, opacity: 0.9 });
+const enc = new TextEncoder();
+// robot ad alanı 19 bayt: UTF-8 karakter bölünmeden kırp
+const clipName = s => { let t = s.trim(); while (enc.encode(t).length > 19) t = t.slice(0, -1); return t; };
+
+function loadEd(f) {
+  try { return JSON.parse(localStorage.getItem(STORE + f.F.id)) || {}; } catch { return {}; }
+}
+function saveEd(f) {
+  const e = f.ed;
+  try { localStorage.setItem(STORE + f.F.id, JSON.stringify({ B: e.B, sel: [...e.sel], zones: e.zones, obs: e.obs, suction: $('suction').value, passes: $('passes').value })); } catch {}
+}
+const inZone = (zones, x, y) => zones.some(z => x >= z.x1 && x <= z.x2 && y >= z.y1 && y <= z.y2);
+const cellXY = (f, i) => [f.F.ox + (i % f.F.w + 0.5) * f.F.res, f.F.oy + (((i / f.F.w) | 0) + 0.5) * f.F.res];
+
+// Bloklar: B×B karenin içindeki, AYNI ODAYA ait zemin hücreleri. Kare iki odaya taşıyorsa iki ayrı blok olur;
+// duvar, engel ve dış alan hiçbir bloğa girmez. Böylece blok şekli zemini birebir izler.
+function buildBlocks(f, B) {
+  const { w, h, res } = f.F, n = Math.max(1, Math.round(B / res));
+  const blockOf = new Int32Array(w * h).fill(-1), blocks = [], byKey = new Map();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (f.cls(i) !== 1) continue;
+    const r = f.room(i), key = `${(x / n) | 0},${(y / n) | 0},${r}`;
+    let bi = byKey.get(key);
+    if (bi === undefined) { bi = blocks.length; byKey.set(key, bi); blocks.push({ key, bx: (x / n) | 0, by: (y / n) | 0, room: r, cells: [], sx: 0, sy: 0 }); }
+    const b = blocks[bi]; b.cells.push(i); b.sx += x; b.sy += y; blockOf[i] = bi;
+  }
+  for (const b of blocks) { b.x = f.F.ox + (b.sx / b.cells.length + 0.5) * res; b.y = f.F.oy + (b.sy / b.cells.length + 0.5) * res; }
+  const e = f.ed;
+  e.B = B; e.n = n; e.blocks = blocks; e.byKey = byKey; e.blockOf = blockOf;
+  if (!e.ov) {
+    e.ovCv = document.createElement('canvas'); e.ovCv.width = w * PX; e.ovCv.height = h * PX;
+    e.ovBase = document.createElement('canvas'); e.ovBase.width = w * PX; e.ovBase.height = h * PX;
+    e.ovTex = new THREE.CanvasTexture(e.ovCv); e.ovTex.colorSpace = THREE.SRGBColorSpace;
+    e.ov = new THREE.Mesh(new THREE.PlaneGeometry(w * res, h * res), new THREE.MeshBasicMaterial({ map: e.ovTex, transparent: true, depthWrite: false }));
+    e.ov.rotation.x = -Math.PI / 2; e.ov.position.y = 0.012; e.ov.renderOrder = 2;
+    f.group.add(e.ov);
+  }
+}
+// kaplama: blok sınırları (yalnız zemin üzerinde), yasak alandaki bloklar kırmızı; üzerine gelinen blok camgöbeği
+function drawBase(f) {
+  const e = f.ed, { w, h } = f.F, ctx = e.ovBase.getContext('2d');
+  const img = ctx.createImageData(w * PX, h * PX), d = img.data;
+  const put = (X, Y, c) => { const o = (Y * w * PX + X) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3]; };
+  const FILL = [255, 255, 255, 34], BAN = [229, 51, 42, 110], EDGE = [255, 255, 255, 200];
+  const banned = e.blocks.map(b => inZone(e.zones, b.x, b.y));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const bi = e.blockOf[y * w + x]; if (bi < 0) continue;
+    const fill = banned[bi] ? BAN : FILL, Y0 = (h - 1 - y) * PX, X0 = x * PX;
+    const other = (X, Y) => X < 0 || Y < 0 || X >= w || Y >= h || e.blockOf[Y * w + X] !== bi;
+    const L = other(x - 1, y), R = other(x + 1, y), T = other(x, y + 1), Bm = other(x, y - 1);
+    for (let py = 0; py < PX; py++) for (let px = 0; px < PX; px++) {
+      const edge = (L && px === 0) || (R && px === PX - 1) || (T && py === 0) || (Bm && py === PX - 1);
+      put(X0 + px, Y0 + py, edge ? EDGE : fill);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function drawOverlay(f) {
+  const e = f.ed, { w, h } = f.F, ctx = e.ovCv.getContext('2d');
+  ctx.clearRect(0, 0, e.ovCv.width, e.ovCv.height);
+  const show = edMode === 'blok' && f === edFloor();
+  e.ov.visible = show;
+  if (show) {
+    ctx.drawImage(e.ovBase, 0, 0);
+    const b = e.blocks[e.hover];
+    if (b) { ctx.fillStyle = 'rgba(0,179,199,.6)'; for (const i of b.cells) ctx.fillRect((i % w) * PX, (h - 1 - ((i / w) | 0)) * PX, PX, PX); }
+  }
+  e.ovTex.needsUpdate = true;
+}
+// seçili bloklar: hücrelerinin satır koşularından yükseltilmiş, zemini birebir izleyen 3B dolgu
+function renderSel(f) {
+  const e = f.ed, { w, h } = f.F, on = new Uint8Array(w * h);
+  for (const key of e.sel) { const bi = e.byKey.get(key); if (bi !== undefined) for (const i of e.blocks[bi].cells) on[i] = 1; }
+  const list = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w;) {
+    if (!on[y * w + x]) { x++; continue; }
+    let k = x + 1; while (k < w && on[y * w + k]) k++;
+    list.push({ x, y, len: k - x }); x = k;
+  }
+  if (e.selMesh) { f.group.remove(e.selMesh); e.selMesh.dispose(); }
+  e.selMesh = f.inst(list, SEL_MAT, 0.05, 0.004);
+  f.group.add(e.selMesh);
+  drawOverlay(f);
+}
+function renderZones(f) {
+  const e = f.ed;
+  e.zoneGroup.traverse(o => { if (o.isCSS2DObject) o.element.remove(); });
+  e.zoneGroup.clear();
+  const list = e.draft ? [...e.zones, e.draft] : e.zones;
+  for (const z of list) {
+    const sx = z.x2 - z.x1, sy = z.y2 - z.y1;
+    const g = new THREE.BoxGeometry(sx, ZONE_H, sy);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e5332a', transparent: true, opacity: z === e.draft ? 0.2 : 0.32, depthWrite: false }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: '#ff5a4f' }));
+    const c = new THREE.Group(); c.add(m, edges);
+    c.position.set(f.toX((z.x1 + z.x2) / 2), ZONE_H / 2, f.toZ((z.y1 + z.y2) / 2));
+    if (z.name) {
+      const el = document.createElement('div'); el.className = 'zl'; el.textContent = z.name;
+      const lb = new CSS2DObject(el); lb.position.y = ZONE_H / 2 + 0.12; c.add(lb);
+    }
+    e.zoneGroup.add(c);
+  }
+}
+function applyObstacles(f) {
+  const e = f.ed;
+  for (const ob of f.obstacles) {
+    const s = e.obs[ob.key] || {};
+    ob.group.scale.y = s.h ?? ob.defH;
+    ob.mat.emissiveIntensity = ob === e.obSel ? 0.55 : ob === e.obHover ? 0.25 : 0;
+  }
+}
+function setupEditor(f) {
+  const saved = loadEd(f);
+  f.ed = { sel: new Set(saved.sel || []), zones: saved.zones || [], obs: saved.obs || {}, undo: [], zoneGroup: new THREE.Group(), hover: -1, obSel: null, obHover: null };
+  f.group.add(f.ed.zoneGroup);
+  buildBlocks(f, saved.B || 0.5);
+  for (const k of [...f.ed.sel]) if (!f.ed.byKey.has(k)) f.ed.sel.delete(k);
+  drawBase(f); renderSel(f); renderZones(f); applyObstacles(f);
+  return saved;
+}
+const savedSettings = floors.map(setupEditor).find(s => s.suction) || {};
+if (savedSettings.suction) $('suction').value = savedSettings.suction;
+if (savedSettings.passes) $('passes').value = savedSettings.passes;
+
+function snapshot(f) { f.ed.undo.push(JSON.stringify({ sel: [...f.ed.sel], zones: f.ed.zones, obs: f.ed.obs })); if (f.ed.undo.length > 60) f.ed.undo.shift(); }
+function changed(f) { drawBase(f); renderSel(f); renderZones(f); applyObstacles(f); saveEd(f); refreshEditor(); }
+
+// seçimi robot bölgelerine çevir: blok ızgarasında dikdörtgenlere birleştir, sonra her dikdörtgeni
+// içindeki seçili zemin hücrelerinin sınırına daralt (bölge duvarın dışına taşmasın)
+function selRects(f) {
+  const e = f.ed, { w, res } = f.F, cellsAt = new Map();
+  for (const key of e.sel) {
+    const bi = e.byKey.get(key); if (bi === undefined) continue;
+    const b = e.blocks[bi], k = b.bx + ',' + b.by;
+    if (!cellsAt.has(k)) cellsAt.set(k, []);
+    cellsAt.get(k).push(...b.cells);
+  }
+  const left = new Set(cellsAt.keys()), rects = [], mm = v => Math.round(v * 1000);
+  const keys = [...left].map(k => k.split(',').map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  for (const [bx, by] of keys) {
+    if (!left.has(bx + ',' + by)) continue;
+    let x2 = bx; while (left.has((x2 + 1) + ',' + by)) x2++;
+    let y2 = by;
+    for (;;) { let ok = true; for (let x = bx; x <= x2; x++) if (!left.has(x + ',' + (y2 + 1))) { ok = false; break; } if (!ok) break; y2++; }
+    let cx0 = Infinity, cy0 = Infinity, cx1 = -Infinity, cy1 = -Infinity;
+    for (let y = by; y <= y2; y++) for (let x = bx; x <= x2; x++) {
+      for (const i of cellsAt.get(x + ',' + y)) { const X = i % w, Y = (i / w) | 0; cx0 = Math.min(cx0, X); cx1 = Math.max(cx1, X); cy0 = Math.min(cy0, Y); cy1 = Math.max(cy1, Y); }
+      left.delete(x + ',' + y);
+    }
+    rects.push({ x1: mm(f.F.ox + cx0 * res), y1: mm(f.F.oy + cy0 * res), x2: mm(f.F.ox + (cx1 + 1) * res), y2: mm(f.F.oy + (cy1 + 1) * res) });
+  }
+  return rects;
+}
+function commandJson(f) {
+  const mm = v => Math.round(v * 1000);
+  return {
+    floor: f.F.name, mapId: f.F.mapId, units: 'mm', frame: f.F.live ? 'robotun güncel harita koordinatı' : 'eski kayıt (robota gönderilmez)',
+    forbidden: f.ed.zones.map(z => ({ x1: mm(z.x1), y1: mm(z.y1), x2: mm(z.x2), y2: mm(z.y2), name: z.name || '' })),
+    zoneClean: { suction: $('suction').value, passes: +$('passes').value, blockSize: f.ed.B, zones: selRects(f) },
+    obstacles: f.obstacles.map(ob => ({ n: ob.n, kind: ob.kind, name: (f.ed.obs[ob.key] || {}).name || '', heightM: +(f.ed.obs[ob.key]?.h ?? ob.defH).toFixed(2), sizeM: [+ob.sx.toFixed(2), +ob.sy.toFixed(2)], center: [mm(ob.cx), mm(ob.cy)] })),
+    savedAt: new Date().toLocaleString('tr-TR'),
+  };
+}
+
+const HINTS = {
+  gez: 'Sol tuşla döndür, tekerlekle yakınlaş. Düzenlemek için bir mod seç.',
+  blok: 'Bloklar odanın zeminine göre kesilir. Tıkla ya da basılı tutup sürükle; seçili bloktan başlarsan siler. Sağ tuşla döndür.',
+  yasak: 'Zemine basılı tutup sürükleyerek yasak alan çiz; adını listeden değiştir. Sağ tuşla döndür.',
+  engel: 'Oda içindeki bir engele tıkla: boyutu görünür, adını ve yüksekliğini ayrı ayrı ayarla. Sağ tuşla döndür.',
+};
+function setEdMode(m) {
+  edMode = m;
+  ['gez', 'blok', 'yasak', 'engel'].forEach(k => $('m-' + k).setAttribute('aria-pressed', k === m));
+  const editing = m !== 'gez';
+  controls.mouseButtons = editing ? { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE } : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  controls.touches = editing ? { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  stage.classList.toggle('edit', editing);
+  renderer.domElement.style.touchAction = editing ? 'none' : '';
+  if (editing) autoSpin = false;
+  floors.forEach(g => { if (g.ed) { if (m !== 'engel') { g.ed.obSel = g.ed.obHover = null; applyObstacles(g); } drawOverlay(g); } });
+  refreshEditor();
+}
+function refreshEditor() {
+  const f = edFloor();
+  floors.forEach(g => { if (g.ed) drawOverlay(g); });
+  ['m-blok', 'm-yasak', 'm-engel', 'undo', 'clear', 'copy', 'save', 'roomAdd', 'bsize', 'roomSel'].forEach(id => $(id).disabled = !f);
+  const live = f && f.F.live;
+  ['r-read', 'r-ban', 'r-clean'].forEach(id => { $(id).disabled = !live || busy; $(id).title = live ? '' : 'Robota yalnız Güncel harita üzerinden gönderilir'; });
+  $('obPanel').hidden = !f || edMode !== 'engel';
+  if (!f) { $('hint').textContent = 'Düzenlemek için tek bir kat seç.'; $('sum').textContent = ''; $('zlist').innerHTML = ''; return; }
+  $('hint').textContent = HINTS[edMode];
+  const e = f.ed, rects = selRects(f);
+  let cells = 0; for (const k of e.sel) { const bi = e.byKey.get(k); if (bi !== undefined) cells += e.blocks[bi].cells.length; }
+  const area = cells * f.F.res * f.F.res;
+  $('sum').innerHTML = `<b>${e.sel.size}</b> blok · <b>${area.toFixed(1)} m²</b> zemin · ${rects.length} bölge · <b>${e.zones.length}</b> yasak · ${f.obstacles.length} engel`;
+  $('bsize').value = String(e.B);
+  $('undo').disabled = !e.undo.length;
+  const opts = f.F.rooms.filter(r => e.blocks.some(b => b.room === r.id));
+  if (e.blocks.some(b => b.room === 0)) opts.push({ id: 0, name: 'Odasız alan (gri)' });
+  $('roomSel').replaceChildren(...opts.map(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = roomName(r.name); return o; }));
+  $('zlist').replaceChildren(...e.zones.map((z, i) => {
+    const li = document.createElement('li'), inp = document.createElement('input'), s = document.createElement('span'), b = document.createElement('button');
+    inp.type = 'text'; inp.value = z.name || `Yasak ${i + 1}`; inp.maxLength = 24; inp.setAttribute('aria-label', `Yasak alan ${i + 1} adı`);
+    inp.addEventListener('change', () => { snapshot(f); z.name = clipName(inp.value) || `Yasak ${i + 1}`; changed(f); });
+    s.textContent = `${(z.x2 - z.x1).toFixed(1)}×${(z.y2 - z.y1).toFixed(1)} m`;
+    b.textContent = 'Sil'; b.setAttribute('aria-label', `${z.name || 'Yasak alan ' + (i + 1)} sil`);
+    b.addEventListener('click', () => { snapshot(f); e.zones.splice(i, 1); changed(f); });
+    li.append(inp, s, b); return li;
+  }));
+  // engel paneli
+  const ob = e.obSel, st = ob ? (e.obs[ob.key] || {}) : {};
+  ['obName', 'obH', 'obReset'].forEach(id => $(id).disabled = !ob);
+  if (ob) {
+    const hgt = st.h ?? ob.defH;
+    $('obInfo').textContent = `${ob.kind === 'engel' ? 'Engel' : 'Girilmeyen alan'} ${ob.n} · ${ob.sx.toFixed(2)} × ${ob.sy.toFixed(2)} m · ${ob.area.toFixed(2)} m²`;
+    if (document.activeElement !== $('obName')) $('obName').value = st.name || '';
+    $('obName').placeholder = `${ob.kind === 'engel' ? 'Engel' : 'Alan'} ${ob.n} (ör. masa)`;
+    $('obH').value = hgt; $('obHv').textContent = `${hgt.toFixed(2)} m`;
+  } else {
+    $('obInfo').textContent = f.obstacles.length ? `${f.obstacles.length} engel bulundu. Birine tıkla.` : 'Bu haritada oda içi engel bulunamadı.';
+    $('obName').value = ''; $('obHv').textContent = '–';
+  }
+}
+
+// işaretçi -> 3B isabet
+function setRay(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+function pick(ev, f) {
+  setRay(ev);
+  if (edMode === 'engel') {
+    const hit = ray.intersectObjects(f.obMeshes, false)[0];
+    return { ob: hit ? hit.object.userData.ob : null };
+  }
+  groundPlane.constant = -f.group.position.y;
+  const p = ray.ray.intersectPlane(groundPlane, new THREE.Vector3());
+  if (!p) return null;
+  const x = p.x + f.cx0, y = -p.z + f.cy0;
+  if (edMode === 'blok') {
+    const cx = Math.floor((x - f.F.ox) / f.F.res), cy = Math.floor((y - f.F.oy) / f.F.res);
+    const inside = cx >= 0 && cy >= 0 && cx < f.F.w && cy < f.F.h;
+    return { block: inside ? f.ed.blockOf[cy * f.F.w + cx] : -1 };
+  }
+  return { x, y };
+}
+let drag = null;
+function applyBlock(f, i) {
+  const e = f.ed, b = e.blocks[i]; if (!b) return;
+  if (drag.val && inZone(e.zones, b.x, b.y)) return;
+  if (drag.val) e.sel.add(b.key); else e.sel.delete(b.key);
+}
+let selDirty = false;
+renderer.domElement.addEventListener('pointerdown', ev => {
+  const f = edFloor();
+  if (edMode === 'gez' || !f || ev.button !== 0) return;
+  const p = pick(ev, f); if (!p) return;
+  ev.preventDefault();
+  if (edMode === 'engel') {
+    f.ed.obSel = p.ob; applyObstacles(f); refreshEditor();
+    if (p.ob && matchMedia('(min-width: 761px)').matches) $('obName').focus({ preventScroll: true });
+    return;
+  }
+  renderer.domElement.setPointerCapture(ev.pointerId);
+  snapshot(f);
+  if (edMode === 'blok') {
+    // boşluktan başlayan sürükleme de seçim yapar; seçili bloktan başlayan siler
+    const b = f.ed.blocks[p.block];
+    drag = { val: !(b && f.ed.sel.has(b.key)), last: { clientX: ev.clientX, clientY: ev.clientY } };
+    applyBlock(f, p.block); renderSel(f);
+  } else {
+    drag = { x0: p.x, y0: p.y }; f.ed.draft = { x1: p.x, y1: p.y, x2: p.x, y2: p.y }; renderZones(f);
+  }
+});
+renderer.domElement.addEventListener('pointermove', ev => {
+  const f = edFloor();
+  if (edMode === 'gez' || !f) return;
+  const p = pick(ev, f);
+  if (edMode === 'engel') {
+    const ob = p ? p.ob : null;
+    if (ob !== f.ed.obHover) { f.ed.obHover = ob; applyObstacles(f); }
+    renderer.domElement.style.cursor = ob ? 'pointer' : '';
+    return;
+  }
+  if (edMode === 'blok') {
+    const hv = p ? p.block : -1;
+    if (drag) {
+      // hızlı sürüklemede atlanan bloklar için ekran üzerinde ara noktalar örnekle
+      const last = drag.last;
+      const steps = Math.ceil(Math.hypot(ev.clientX - last.clientX, ev.clientY - last.clientY) / 4);
+      for (let s = 1; s < steps; s++) {
+        const q = pick({ clientX: last.clientX + (ev.clientX - last.clientX) * s / steps, clientY: last.clientY + (ev.clientY - last.clientY) * s / steps }, f);
+        if (q) applyBlock(f, q.block);
+      }
+      if (p) applyBlock(f, p.block);
+      drag.last = { clientX: ev.clientX, clientY: ev.clientY };
+      selDirty = true;
+    }
+    if (hv !== f.ed.hover || selDirty) {
+      f.ed.hover = hv;
+      if (selDirty) { renderSel(f); selDirty = false; } else drawOverlay(f);
+    }
+  } else if (drag && p) {
+    f.ed.draft = { x1: Math.min(drag.x0, p.x), y1: Math.min(drag.y0, p.y), x2: Math.max(drag.x0, p.x), y2: Math.max(drag.y0, p.y) };
+    renderZones(f);
+  }
+});
+function endDrag() {
+  const f = edFloor(); if (!drag || !f) { drag = null; return; }
+  const e = f.ed;
+  if (edMode === 'yasak' && e.draft) {
+    const z = e.draft; e.draft = null;
+    if (z.x2 - z.x1 >= 0.2 && z.y2 - z.y1 >= 0.2) {
+      let k = e.zones.length + 1; while (e.zones.some(o => o.name === `Yasak ${k}`)) k++;
+      z.name = `Yasak ${k}`;
+      e.zones.push(z);
+      for (const key of [...e.sel]) { const b = e.blocks[e.byKey.get(key)]; if (b && inZone([z], b.x, b.y)) e.sel.delete(key); }
+    } else e.undo.pop();
+  }
+  drag = null; changed(f);
+}
+renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointercancel', endDrag);
+renderer.domElement.addEventListener('pointerleave', () => {
+  const f = edFloor(); if (!f || drag) return;
+  if (f.ed.hover !== -1) { f.ed.hover = -1; drawOverlay(f); }
+  if (f.ed.obHover) { f.ed.obHover = null; applyObstacles(f); }
+});
+
+['gez', 'blok', 'yasak', 'engel'].forEach(k => $('m-' + k).addEventListener('click', () => setEdMode(k)));
+$('bsize').addEventListener('change', () => {
+  const f = edFloor(); if (!f) return;
+  f.ed.sel.clear(); f.ed.undo = f.ed.undo.map(s => JSON.stringify({ ...JSON.parse(s), sel: [] }));
+  buildBlocks(f, +$('bsize').value); changed(f);
+  $('msg').textContent = 'Blok boyu değişti; blok seçimi sıfırlandı, yasak alanlar ve engeller korundu.';
+});
+['suction', 'passes'].forEach(id => $(id).addEventListener('change', () => { const f = edFloor(); if (f) saveEd(f); }));
+$('roomAdd').addEventListener('click', () => {
+  const f = edFloor(); if (!f) return; snapshot(f);
+  const id = +$('roomSel').value;
+  f.ed.blocks.forEach(b => { if (b.room === id && !inZone(f.ed.zones, b.x, b.y)) f.ed.sel.add(b.key); });
+  changed(f);
+});
+// engel adı ve yüksekliği (yükseklik sürüklenirken canlı, bırakınca kaydedilir)
+const obState = f => (f.ed.obs[f.ed.obSel.key] ||= {});
+$('obName').addEventListener('change', () => { const f = edFloor(); if (!f?.ed.obSel) return; snapshot(f); obState(f).name = $('obName').value.trim().slice(0, 24); changed(f); });
+$('obH').addEventListener('pointerdown', () => { const f = edFloor(); if (f?.ed.obSel) snapshot(f); });
+$('obH').addEventListener('input', () => { const f = edFloor(); if (!f?.ed.obSel) return; obState(f).h = +$('obH').value; $('obHv').textContent = `${(+$('obH').value).toFixed(2)} m`; applyObstacles(f); });
+$('obH').addEventListener('change', () => { const f = edFloor(); if (f?.ed.obSel) { saveEd(f); refreshEditor(); } });
+$('obReset').addEventListener('click', () => { const f = edFloor(); if (!f?.ed.obSel) return; snapshot(f); delete obState(f).h; changed(f); });
+function undo() {
+  const f = edFloor(); if (!f || !f.ed.undo.length) return;
+  const s = JSON.parse(f.ed.undo.pop());
+  f.ed.sel = new Set(s.sel.filter(k => f.ed.byKey.has(k))); f.ed.zones = s.zones; f.ed.obs = s.obs || {}; changed(f);
+}
+$('undo').addEventListener('click', undo);
+addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) { ev.preventDefault(); undo(); } });
+$('clear').addEventListener('click', () => { const f = edFloor(); if (!f) return; snapshot(f); f.ed.sel.clear(); changed(f); });
+$('copy').addEventListener('click', async () => {
+  const f = edFloor(); if (!f) return;
+  const text = JSON.stringify(commandJson(f), null, 2);
+  const out = $('out'); out.value = text; out.hidden = false;
+  try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Komut JSON panoya kopyalandı.'; }
+  catch { out.select(); $('msg').textContent = 'Pano erişimi yok; JSON aşağıda seçili, elle kopyalayabilirsin.'; }
+});
+async function saveAll() {
+  const all = { floors: floors.map(commandJson) };
+  const r = await fetch('api/zones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(all, null, 2) });
+  if (!r.ok) throw new Error('kayıt ' + r.status);
+}
+$('save').addEventListener('click', async () => {
+  try { await saveAll(); $('msg').textContent = `Kaydedildi: viewer3d/zones.json (${new Date().toLocaleTimeString('tr-TR')}).`; }
+  catch { $('msg').textContent = 'Dosyaya yazılamadı (yerel sunucu yok); seçim yine de bu tarayıcıda saklı.'; }
+});
+
+// --- robota gönderme (yalnız Üst Kat: robotun şimdiki haritası bu katın) ---
+const MAX_AREAS = 6;
+let busy = false, cleanArmed = 0;
+async function robot(action, label) {
+  if (busy) return null;
+  busy = true; refreshEditor();
+  $('msg').textContent = `${label}… (bulut üzerinden, birkaç saniye sürer)`;
+  try {
+    if (action !== 'query') await saveAll();
+    const r = await fetch('api/robot/' + action, { method: 'POST' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'robot onaylamadı');
+    return j;
+  } catch (e) {
+    $('msg').textContent = `${label} başarısız: ${e.message}`;
+    return null;
+  } finally { busy = false; refreshEditor(); }
+}
+$('r-read').addEventListener('click', async () => {
+  const f = edFloor(); const j = await robot('query', 'Robottaki yasak alanlar okunuyor'); if (!j) return;
+  snapshot(f);
+  f.ed.zones = j.areas.map(a => {
+    const xs = a.points.map(p => p[0]), ys = a.points.map(p => p[1]);
+    return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys), name: a.name || '' };
+  });
+  changed(f);
+  $('msg').textContent = `Robotta ${j.areas.length} yasak alan var; maket robottakiyle eşitlendi.`;
+});
+$('r-ban').addEventListener('click', async () => {
+  const f = edFloor();
+  if (f.ed.zones.length > MAX_AREAS) { $('msg').textContent = `En fazla ${MAX_AREAS} yasak alan gönderilebilir.`; return; }
+  const j = await robot('forbidden', 'Yasak alanlar gönderiliyor'); if (!j) return;
+  $('msg').textContent = `Gönderildi; robot ${j.areas.length} yasak alanı kaydettiğini bildirdi.`;
+});
+$('r-clean').addEventListener('click', async () => {
+  const f = edFloor(), n = selRects(f).length;
+  if (!n) { $('msg').textContent = 'Önce temizlenecek blokları seç.'; return; }
+  if (n > MAX_AREAS) { $('msg').textContent = `Seçim ${n} dikdörtgene bölünüyor; en fazla ${MAX_AREAS}. Daha büyük blok boyu seç ya da seçimi daha düzenli yap.`; return; }
+  if (Date.now() - cleanArmed > 6000) {
+    cleanArmed = Date.now(); $('r-clean').textContent = 'Robot hareket edecek: onayla';
+    setTimeout(() => { $('r-clean').textContent = 'Bölgeyi temizlet'; }, 6000);
+    return;
+  }
+  cleanArmed = 0; $('r-clean').textContent = 'Bölgeyi temizlet';
+  const j = await robot('clean', 'Bölge temizliği gönderiliyor'); if (!j) return;
+  $('msg').textContent = `Gönderildi (${j.zones} bölge, ${j.started_with}). Robot durumu: ${j.status}, mod: ${j.mode}.`;
+});
+if (matchMedia('(max-width: 760px)').matches) $('ed').open = false;
+
+// --- olaylar ---
+['live', 'ust', 'alt', 'both'].forEach(k => $('f-' + k).addEventListener('click', () => setMode(k)));
+$('v-iso').addEventListener('click', () => view('iso'));
+$('v-top').addEventListener('click', () => view('top'));
+['t-path', 't-lbl', 'wall'].forEach(id => $(id).addEventListener('input', applyToggles));
+$('t-heat').addEventListener('input', e => { heatOn = e.target.checked; floors.forEach(f => f.paint(heatOn)); });
+$('scrub').addEventListener('input', e => { playing = false; $('play').textContent = '▶'; setProgress(e.target.value / 1000); });
+$('play').addEventListener('click', () => {
+  playing = !playing; $('play').textContent = playing ? '❚❚' : '▶';
+  $('play').setAttribute('aria-label', playing ? 'Duraklat' : 'Rotayı oynat');
+  if (playing && prog >= 1) setProgress(0);
+});
+controls.addEventListener('start', () => { autoSpin = false; });
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h); labelR.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage);
+
+let autoSpin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (playing) { const rf = routeFloor(); const dur = rf ? Math.min(90, Math.max(20, rf.P.length / 80)) : 30; setProgress(Math.min(1, prog + dt / dur)); if (prog >= 1) { playing = false; $('play').textContent = '▶'; } }
+  if (autoSpin) { const a = dt * 0.06, t = controls.target, p = camera.position, x = p.x - t.x, z = p.z - t.z; p.x = t.x + x * Math.cos(a) - z * Math.sin(a); p.z = t.z + x * Math.sin(a) + z * Math.cos(a); }
+  floors.forEach(f => { f.robot.children[1].rotation.y += dt * 8; });
+  controls.update();
+  renderer.render(scene, camera); labelR.render(scene, camera);
+});
+$('load').remove();
+resize(); setEdMode('gez'); setMode('live'); setProgress(1);
+
+// yeni harita takibi: sunucu buluttaki yeni temizlik kaydını görünce floors.js'i yeniden kurar;
+// sürüm değişince sayfa (sürükleme ya da robot işi yokken) kendini yeniler. Seçimler tarayıcıda saklı kalır.
+let liveVer = null;
+const hhmm = t => t ? new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '–';
+async function pollLive(trigger = false) {
+  try {
+    const j = await (await fetch('api/live', { method: trigger ? 'POST' : 'GET', cache: 'no-store' })).json();
+    if (liveVer === null) liveVer = j.version;
+    $('liveChk').disabled = j.checking;
+    $('liveTxt').textContent = j.checking ? 'Robotun bulutunda yeni harita aranıyor…'
+      : j.error ? `Son kontrol ${hhmm(j.checkedAt)}: ${j.error}`
+      : `Yeni harita her ${j.everyMin} dakikada bir aranır · son kontrol ${hhmm(j.checkedAt)}`;
+    if (j.version !== liveVer) {
+      if (drag || busy) return;
+      $('liveTxt').textContent = 'Yeni harita geldi; 3B model yeniden yükleniyor…';
+      setTimeout(() => location.reload(), 600);
+    }
+  } catch { $('liveTxt').textContent = 'Yeni harita takibi için yerel sunucu gerekli (node viewer3d/serve.js).'; $('liveChk').disabled = true; }
+}
+$('liveChk').addEventListener('click', async () => {
+  await pollLive(true);
+  const t = setInterval(async () => { await pollLive(); if (!$('liveChk').disabled) clearInterval(t); }, 3000);
+});
+pollLive(); setInterval(pollLive, 60000);
+}
+</script>
+</body>
+</html>
