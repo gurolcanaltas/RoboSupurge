@@ -218,6 +218,8 @@ Kayıt:
 
 `data/maps/lan-get-both-events.json`
 
+**Üretici notu:** Robot, Shenzhen Free Dynamics Development Co., Ltd. (freedynamics.com) üretimidir. Cihazda yetkili bir müdahale portu yoktur, teknik bir kılavuzda da ham LIDAR arayüzü bulunamadı; bu yüzden cihaza tam erişim sağlanamadı ve P4'teki donanım yolu denenmedi.
+
 **Sonuç:** İncelenen Tuya bulut ve LAN yollarında ham LIDAR bulunamadı. Bu, cihazın hiçbir özel/dokümante edilmemiş kanalında bulunamayacağını kanıtlamaz; yalnızca mevcut yolların ham tarama sağlamadığını gösterir.
 
 ## 7. Engel tanıma ve 3B model değerlendirmesi

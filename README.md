@@ -103,7 +103,7 @@ Sınırlar:
 
 - Seçim robota en fazla **6 dikdörtgen** olarak gider. Dağınık seçimler daha çok dikdörtgene bölünürse arayüz "Seçim gönderilemiyor" der. Daha büyük kare boyutu ya da daha düzenli bir seçim kullanın.
 - 30 cm'den küçük bölgeler robotun alt sınırı nedeniyle 30 cm'ye genişletilir.
-- Kare seçimi 3B oda üzerinde yapılır. Modeli olmayan odalar taslak olarak görünür; taslak odalarda seçim ayrıca denenmedi.
+- Kare seçimi yalnızca tek odada (kendi odamızda, tek kare ve iki kare) denendi ve çalıştı. Birden fazla odayı kapsayan seçimler ile modeli olmayan taslak odalar denenmedi.
 - Gerçek bir denemede 1 m'lik iki kare seçilip robota gönderildi; rota kayıtlarından ölçülen kapsama %98 ve %100 çıktı. Robot ayrıca istasyona gidiş-dönüş yolunu da süpürür, bu yüzden temizlenen alan seçilenin biraz dışına taşar.
 
 ## Oda modelleme
@@ -127,6 +127,15 @@ Robot ve HomeDirect uygulaması üzerinde yaptığımız araştırmanın ayrınt
 - **Ham LIDAR yok:** İncelediğimiz bulut ve LAN yollarında açı/mesafe ölçümü bulunamadı. Mobil uygulamaya yalnızca harita dosyasının konumu bildiriliyor. Bu yüzden "LIDAR" görünümü gerçek tarama değil, haritadan türetilmiş bir çizimdir.
 - **Nesne etiketi yok:** Harita verisinde "kablo, ayakkabı, sandalye" gibi sınıflandırma bulunmuyor.
 - **Trial bağımlılığı:** Harita uçları, Tuya hesabındaki Sweeping Robot Open Service deneme yetkisiyle çalıştı (yukarıda anlatıldı).
+
+### Robotun üreticisi ve ham LIDAR verisi
+
+Elimizdeki robotun (Imperium® Robo 3.1 RS 9231) üreticisinin **Shenzhen Free Dynamics Development Co., Ltd.** ([freedynamics.com](https://www.freedynamics.com/)) olduğunu öğrendik; Arçelik ürünü bu firmanın ürettiği cihazdır.
+
+- Robotta yetkili bir müdahale ya da servis portu **yok**. Bu yüzden cihazın içine tam erişim sağlayamadık.
+- **Ham LIDAR verisini bu nedenle alamadık.** Bulut ve LAN üzerinden gelen veride de yoktur (yukarıya bakın). Teknik bir kılavuzda ya da belgede de bu veriyi veren bir arayüz bulamadık.
+- Sonuç olarak projedeki 3B oda ve "LIDAR" görünümü, robotun buluta yüklediği 2B harita dosyalarından türetilir. Gerçek bir nokta bulutu değildir.
+- Arçelik'e önerimiz: robotlarında **3B LIDAR sensörü** kullanması. Bu hem harita doğruluğunu hem de engel ve mobilya algısını belirgin biçimde iyileştirir; ayrıca ham veriye erişimin belgelenmiş bir yolla sunulması bu tür hobi ve araştırma çalışmalarını mümkün kılar.
 
 Araştırma, uygulama paketlerinin çalıştırılmadan statik incelenmesi, resmî API çağrıları ve kendi cihazımızdaki gözlemlerle yapıldı. Bu bilgiler tek bir cihazdan ve tek bir uygulama sürümünden gelir; kesin olarak doğrulanmamış çıkarımlar raporda ayrıca işaretlidir.
 
