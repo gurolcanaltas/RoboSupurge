@@ -124,7 +124,7 @@ Robot ve HomeDirect uygulaması üzerinde yaptığımız araştırmanın ayrınt
 - **Yerel protokol:** Tuya 3.3, TCP 6668, AES-128-ECB (anahtar `localKey`). Cihaz keşfi UDP 6666/6667 yayınıyla yapılır.
 - **Komutlar:** DP 1 başlat, 2 duraklat, 3 istasyona dön, 4 mod (`smart`, `zone`, `pose`, `part`, `chargego`), 9 emiş, 10 su seviyesi, 11 robotu bul, 16 harita isteği. Bölge ve yasak alan komutları DP 15'ten (`command_trans`, base64) geçer; çerçeve `aa 00 uzunluk komut veri sağlama` biçimindedir ve koordinat birimi 5 mm'dir.
 - **Harita:** Tuya Laser v2 biçimi (24 bayt başlık, ham LZ4 blok, oda kayıtları, işaretli 16 bit rota noktaları). Geçmiş temizlik haritaları resmî Open API ile indirilebiliyor. Kayıtlı kat haritaları gzip içinde TAR paketi ve bu paket `Grid.map`, `PathAndPos`, `segMapFram` gibi daha zengin dosyalar içeriyor; bunların çözücüsü henüz yazılmadı.
-- **Ham LIDAR yok:** İncelediğimiz bulut ve LAN yollarında açı/mesafe ölçümü bulunamadı. Mobil uygulamaya yalnızca harita dosyasının konumu bildiriliyor. Bu yüzden "LIDAR" görünümü gerçek tarama değil, haritadan türetilmiş bir çizimdir.
+- **Ham LIDAR bize ulaşmıyor:** Ham LIDAR verisi Tuya altyapısı üzerinden geçiyor, ancak Tuya'nın robota ve bu veri akışına uzaktan müdahale etmemize izin veren bir yolu yok. İncelediğimiz bulut ve LAN yollarında açı/mesafe ölçümü görünmedi. Mobil uygulamaya yalnızca harita dosyasının konumu bildiriliyor. Bu yüzden "LIDAR" görünümü gerçek tarama değil, haritadan türetilmiş bir çizimdir.
 - **Nesne etiketi yok:** Harita verisinde "kablo, ayakkabı, sandalye" gibi sınıflandırma bulunmuyor.
 - **Trial bağımlılığı:** Harita uçları, Tuya hesabındaki Sweeping Robot Open Service deneme yetkisiyle çalıştı (yukarıda anlatıldı).
 
@@ -133,7 +133,7 @@ Robot ve HomeDirect uygulaması üzerinde yaptığımız araştırmanın ayrınt
 Elimizdeki robotun (Imperium® Robo 3.1 RS 9231) üreticisinin **Shenzhen Free Dynamics Development Co., Ltd.** ([freedynamics.com](https://www.freedynamics.com/)) olduğunu öğrendik; Arçelik ürünü bu firmanın ürettiği cihazdır.
 
 - Robotta yetkili bir müdahale ya da servis portu **yok**. Bu yüzden cihazın içine tam erişim sağlayamadık.
-- **Ham LIDAR verisini bu nedenle alamadık.** Bulut ve LAN üzerinden gelen veride de yoktur (yukarıya bakın). Teknik bir kılavuzda ya da belgede de bu veriyi veren bir arayüz bulamadık.
+- **Ham LIDAR verisini bu nedenle alamadık.** Veri Tuya üzerinden geçiyor ama uzaktan müdahale edemiyoruz; bulut ve LAN üzerinden bize ulaşan veride ham ölçüm yoktur (yukarıya bakın). Teknik bir kılavuzda ya da belgede de bu veriyi veren bir arayüz bulamadık.
 - Sonuç olarak projedeki 3B oda ve "LIDAR" görünümü, robotun buluta yüklediği 2B harita dosyalarından türetilir. Gerçek bir nokta bulutu değildir.
 - Arçelik'e önerimiz: robotlarında **3B LIDAR sensörü** kullanması. Bu hem harita doğruluğunu hem de engel ve mobilya algısını belirgin biçimde iyileştirir; ayrıca ham veriye erişimin belgelenmiş bir yolla sunulması bu tür hobi ve araştırma çalışmalarını mümkün kılar.
 
